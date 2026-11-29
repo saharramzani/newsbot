@@ -18,6 +18,7 @@ from telegram.ext import (AIORateLimiter, Application, CallbackQueryHandler, Com
 
 import config
 from agents import bulletin
+from agents.custom import from_user
 from agents.scout import find_news
 from agents.writer import diacritize, strip_harakat, write_package
 from services import cover, docx_out, download, editor, stt, tts, video
@@ -246,7 +247,8 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     own = brands.available()
     hello = f"سلام 👋 این‌جا ربات {own[0].label} است." if len(own) == 1 else "سلام 👋"
     await update.message.reply_text(hello + "\n/news ← جست‌وجوی خبرهای مهم\n/list ← برگشت به همان لیست اخبار (بدون جست‌وجوی دوباره)\n"
-                                    "/bulletin ← ساخت بولتن خبری (فایل Word)\n/cancel ← لغو کار جاری")
+                                    "/bulletin ← ساخت بولتن خبری (فایل Word)\n/cancel ← لغو کار جاری\n\n"
+                                    "📝 خبر خودتان: لینک خبر یا متن کامل آن را بفرستید تا برایش سناریو بنویسم.")
 
 
 async def cmd_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -797,6 +799,14 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text("📤 در حال ارسال دوباره…")
         await send_result(update.effective_chat.id, ctx, d[7:])
         return
+    if d == "custom_no":
+        ctx.user_data.pop("custom_text", None)
+        await q.edit_message_reply_markup(None)
+        return
+    if d.startswith("custom:"):
+        await q.edit_message_reply_markup(None)
+        await run_custom(update, ctx, d.split(":", 1)[1])
+        return
     if d.startswith(("news_brand:", "bul_brand:")):
         action, key = d.split(":", 1)
         await q.edit_message_reply_markup(None)
@@ -1007,8 +1017,39 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         j["pkg"]["narration"] = text
         j["stage"] = None
         await ask_narration_approval(update, ctx)
+    elif len(text.strip()) >= 40 or URL_RE.search(text):
+        await offer_custom(update, ctx, text)
     else:
-        await update.message.reply_text("برای شروع /news")
+        await update.message.reply_text("برای شروع /news\nیا لینک یا متن یک خبر را بفرستید تا برایش سناریو بنویسم.")
+
+
+# ---------- the user's own news (a link or the text of a story) ----------
+async def offer_custom(update, ctx, text: str):
+    """Asked first, so a stray message does not throw away work in progress."""
+    ctx.user_data["custom_text"] = text
+    rows = [[Btn(f"✍️ سناریو برای {b.label}", callback_data=f"custom:{b.key}")] for b in brands.available()]
+    rows.append([Btn("❌ نه", callback_data="custom_no")])
+    busy = "\n(کار نیمه‌تمام فعلی کنار گذاشته می‌شود.)" if job(ctx).get("pkg") or job(ctx).get("queue") else ""
+    await update.message.reply_text("📝 برای این خبر سناریو بنویسم؟" + busy, reply_markup=Markup(rows))
+
+
+async def run_custom(update, ctx, brand_key: str):
+    chat = update.effective_chat.id
+    text = ctx.user_data.pop("custom_text", None)
+    if not text:
+        await ctx.bot.send_message(chat, "⏳ این پیام منقضی شده؛ لینک یا متن خبر را دوباره بفرستید.")
+        return
+    brand = brands.get(brand_key)
+    ctx.user_data["brand"] = brand.key
+    await ctx.bot.send_message(chat, "🔗 در حال خواندن خبر از لینک…" if URL_RE.search(text) else "📄 در حال خواندن متن خبر…")
+    try:
+        item = await from_user(text)
+    except Exception as e:
+        log.exception("custom news failed")
+        await ctx.bot.send_message(chat, f"❌ {e}")
+        return
+    ctx.user_data["job"] = {"brand": brand.key, "queue": [], "current": item}
+    await write_and_show(update, ctx)
 
 
 async def cover_photo(update, ctx):

@@ -51,7 +51,10 @@ async def write_package(news: dict, feedback: str | None = None, previous: dict 
             f"{brand.tone}\n") if brand.tone else ""
     system = brand.text("writer_style") + tone + (OUTPUT_SPEC + MULTI_SOURCE).replace("{hashtag}", brand.hashtag).replace("{outlet}", brand.name)
     news = _persian_sources(news)
+    note = news.pop("user_note", "")
     user = "خبر ورودی:\n" + json.dumps(news, ensure_ascii=False, indent=2)
+    if note:  # what the user wrote next to their link: extra facts from them, or how they want it written
+        user += f"\n\nتوضیح کاربر کنار این خبر (اگر دستور است اجرا کن؛ اگر اطلاعات است، جزو خبر ورودی است):\n{note}"
     if previous and feedback:
         user += "\n\nنسخه‌ی قبلی:\n" + json.dumps(previous, ensure_ascii=False)
         user += f"\n\nبازخورد کاربر (اعمال کن):\n{feedback}"
