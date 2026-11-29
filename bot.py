@@ -749,7 +749,7 @@ async def send_cover(update, ctx, key):
         font = (b.cover.get("font"), brands.ROOT / b.cover["font_file"]) \
             if b.cover.get("font_file") and brands.font_ok(b, "cover") else (None, None)
         await asyncio.to_thread(cover.compose, Path(c["bg"]), c["title"], out, c["fmt"], b.path("cover_icon"),
-                                b.cover.get("palette"), *font, bool(b.cover.get("bold")))
+                                b.cover.get("palette"), *font, bool(b.cover.get("bold")), b.cover.get("icon_size"))
     except Exception as e:
         log.exception("cover compose failed")
         await ctx.bot.send_message(chat, f"⚠️ ساخت کاور شکست خورد (ویدئو سالم است):\n{e}")

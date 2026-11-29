@@ -139,7 +139,7 @@ def _hex_ass(h: str) -> str:
 
 def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | None = None,
             palette: dict | None = None, font_name: str | None = None, font_file: Path | None = None,
-            bold: bool = False) -> Path:
+            bold: bool = False, icon_size: int | None = None) -> Path:
     """palette (an outlet's colours): look -> [text #hex, banner #hex or None]; looks: plain, white, yellow, red."""
     """title: a string (auto-split) or a list of 1-3 lines."""
     f = FORMATS[fmt]
@@ -153,7 +153,9 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
     fname = font_name or FONT_NAME
     bflag = -1 if bold else 0  # synthetic bold, for fonts that only have a regular weight
     # the block must stay between ~38% of the height and just above the logo; shrink it if it does not fit
-    icon = 120 if fmt == "9x16" else 100
+    icon = icon_size or (120 if fmt == "9x16" else 100)
+    if icon_size and fmt == "4x5":
+        icon = int(icon * 0.85)
     bottom = h - int(h * 0.035) - icon - 40
     top = h * 0.38
     total = sum(s * 1.12 for s in sizes)

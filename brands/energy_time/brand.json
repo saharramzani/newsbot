@@ -4,16 +4,20 @@
   "hashtag": "#انرژی_تایم",
   "outlet_en": "Energy Time, a Persian-language news outlet about oil, energy and geopolitics",
   "voice_id": "",
-  "highlight": "#FFFFFF",
+  "highlight": "#FF5A1F",
   "order": 3,
   "subtitle": {
     "font": "Vazirmatn ExtraBold",
-    "color": "#FFD400",
-    "highlight": "#FFFFFF",
-    "outline_color": "#000000",
-    "outline": 11,
-    "shadow": 3,
-    "bottom": 520
+    "color": "#FFFFFF",
+    "highlight": "#FF5A1F",
+    "outline_color": "#081318",
+    "outline": 4,
+    "shadow": 0,
+    "bottom": {
+      "9x16": 170,
+      "4x5": 170
+    },
+    "words": 2
   },
   "voice": {
     "elevenlabs": {
@@ -27,6 +31,28 @@
     "writer_style": "brands/energy_time/writer_style.md",
     "template_9x16": "brands/energy_time/template_9x16.png",
     "template_4x5": "brands/energy_time/template_4x5.png",
-    "cover_icon": "brands/energy_time/icon.png"
+    "cover_icon": "brands/energy_time/logo.png",
+    "cover_style": "brands/energy_time/cover_style.md"
+  },
+  "cover": {
+    "palette": {
+      "plain": [
+        "#FFFFFF",
+        null
+      ],
+      "white": [
+        "#081318",
+        "#FFFFFF"
+      ],
+      "yellow": [
+        "#081318",
+        "#FFB000"
+      ],
+      "red": [
+        "#FFFFFF",
+        "#E8411A"
+      ]
+    },
+    "icon_size": 230
   }
 }
