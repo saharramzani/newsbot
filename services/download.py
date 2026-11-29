@@ -69,7 +69,7 @@ def download_video(url: str, out_dir: Path) -> Path:
     raise last
 
 
-def _download(url: str, out_dir: Path) -> Path:
+def _download(url: str, out_dir: Path, use_cookies: bool = True) -> Path:
     if not shutil.which("ffmpeg"):
         raise RuntimeError("ffmpeg پیدا نشد؛ yt-dlp بدون آن نمی‌تواند صدا و تصویر را یکی کند.")
     fresh_dir(out_dir)
@@ -81,7 +81,7 @@ def _download(url: str, out_dir: Path) -> Path:
         "-o", str(out_dir / "source.%(ext)s"), url,
     ]
     cookies = Path(config.YTDLP_COOKIES)
-    if cookies.is_file():  # logged-in browser cookies: Instagram (and YouTube on servers) need them
+    if use_cookies and cookies.is_file():  # logged-in browser cookies: Instagram (and YouTube on servers) need them
         cmd[3:3] = ["--cookies", str(cookies)]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
@@ -151,22 +151,17 @@ def download_image(url: str, out_dir: Path) -> Path:
 def _gallery(url: str, out_dir: Path) -> list[Path]:
     """gallery-dl: photo posts and carousels (Instagram, X, ...) -> files in post order.
 
-    Instagram: when its REST API refuses the post (HTTP 400, often a flagged session), the GraphQL API is tried.
     """
     cmd = [sys.executable, "-m", "gallery_dl", "-D", str(out_dir), "--no-mtime"]
     cookies = Path(config.YTDLP_COOKIES)
     if cookies.is_file():
         cmd += ["--cookies", str(cookies)]
-    tries = [[], ["-o", "extractor.instagram.api=graphql"]] if "instagram.com" in url else [[]]
-    errors = []
-    for extra in tries:
-        r = subprocess.run(cmd + extra + [url], capture_output=True, text=True, timeout=300)
-        files = sorted((f for f in out_dir.iterdir() if f.suffix.lower() in IMAGE_EXT + VIDEO_EXT),
-                       key=lambda f: _natural(f.name))
-        if files:
-            return files
-        errors.append((r.stderr or r.stdout or f"exit code {r.returncode}, no files").strip()[-300:])
-    raise RuntimeError("\n".join(errors))
+    r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=300)
+    files = sorted((f for f in out_dir.iterdir() if f.suffix.lower() in IMAGE_EXT + VIDEO_EXT),
+                   key=lambda f: _natural(f.name))
+    if not files:
+        raise RuntimeError((r.stderr or r.stdout or f"exit code {r.returncode}, no files").strip()[-300:])
+    return files
 
 
 def _insta_embed(url: str, out_dir: Path) -> list[Path]:
@@ -193,9 +188,18 @@ def _insta_embed(url: str, out_dir: Path) -> list[Path]:
         if u.startswith("http") and u not in urls:
             urls.append(u)
     if not urls:
-        urls = [html_mod.unescape(x) for x in
-                re.findall(r'class="EmbeddedMediaImage"[^>]*src="([^"]+)"', page)
-                + re.findall(r'<img[^>]+class="EmbeddedMediaImage"[^>]*src="([^"]+)"', page)][:1]
+        for tag in re.findall(r"<img[^>]*EmbeddedMediaImage[^>]*>", page):
+            src = re.search(r'\ssrc="([^"]+)"', tag)
+            if src:
+                urls.append(html_mod.unescape(src.group(1)))
+                break
+    if not urls:  # the post page itself: its preview picture (first photo) is public
+        post = httpx.get(f"https://www.instagram.com/{m.group(1)}/{m.group(2)}/", headers=UA,
+                         follow_redirects=True, timeout=30).text
+        og = (re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', post)
+              or re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', post))
+        if og:
+            urls.append(html_mod.unescape(og.group(1)))
     files = []
     for i, u in enumerate(urls, 1):
         sub = out_dir / f"{i:02d}"
@@ -254,6 +258,8 @@ def fetch_link(url: str, out_dir: Path) -> list[tuple[Path, str]]:
         return [(download_image(url, out_dir), "photo")]
     steps = ([("دانلود پست (gallery-dl)", _gallery_step), ("دانلود ویدئو (yt-dlp)", _video_step)] if _is_post(url)
              else [("دانلود ویدئو (yt-dlp)", _video_step), ("دانلود پست (gallery-dl)", _gallery_step)])
+    if "instagram.com" in url and Path(config.YTDLP_COOKIES).is_file():
+        steps.append(("ویدئو بدون کوکی (yt-dlp)", lambda u, d: [(_download(u, d, use_cookies=False), "video")]))
     steps.append(("عکس صفحه", _page_step))
     errors = []
     for label, step in steps:
@@ -264,7 +270,10 @@ def fetch_link(url: str, out_dir: Path) -> list[tuple[Path, str]]:
         except Exception as e:
             if "ffmpeg پیدا نشد" in str(e):
                 raise
-            errors.append(f"• {label}: {str(e)[-350:]}")
+            msg = str(e)
+            if msg.startswith("👉"):  # the explanation is shown once, above all tools
+                msg = msg.split("\n\n", 1)[-1]
+            errors.append(f"• {label}: {msg.strip()[-350:]}")
     hint = _hint(url, "\n".join(errors))
     raise RuntimeError(hint + "\n".join(errors))
 
