@@ -204,11 +204,17 @@ def _ytdlp_post(url: str, out_dir: Path) -> list[tuple[Path, str]]:
     """Every page of a post (photos too) through yt-dlp's metadata, which Instagram also gives without login:
     video pages are downloaded with yt-dlp, photo pages from their full-size picture."""
     import json
-    cmd = [sys.executable, "-m", "yt_dlp", "-J", "--yes-playlist", "--ignore-no-formats-error",
+    pages = fresh_dir(out_dir / "pages")
+    cmd = [sys.executable, "-m", "yt_dlp", "-J", "--yes-playlist", "--ignore-no-formats-error", "--write-pages",
            *cookie_args(url), url]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, cwd=pages)
     if r.returncode != 0 or not r.stdout.strip():
-        raise RuntimeError((r.stderr or "no metadata").strip()[-300:])
+        # e.g. "There is no video in this post" (a single photo): Instagram did send the post's data, and
+        # --write-pages kept it; its pictures are taken from there
+        media = _media_in_pages(pages)
+        if not media:
+            raise RuntimeError((r.stderr or "no metadata").strip()[-300:])
+        return _save_media(media, out_dir)
     info = json.loads(r.stdout)
     entries = [e for e in (info.get("entries") or [info]) if e]
     found = []
@@ -238,6 +244,78 @@ def _ytdlp_post(url: str, out_dir: Path) -> list[tuple[Path, str]]:
     if not found:
         raise RuntimeError("yt-dlp اطلاعات پست را خواند ولی هیچ عکس یا ویدئویی از آن دانلود نشد.")
     return found
+
+
+def _media_in_pages(folder: Path) -> list[tuple[str, str]]:
+    """[(kind, url)] of a post's pages, in order, from Instagram API answers saved by yt-dlp (--write-pages)."""
+    import json
+    found: list[tuple[str, str]] = []
+
+    def best_candidate(node):
+        cands = (node.get("image_versions2") or {}).get("candidates") or []
+        cands = [c for c in cands if isinstance(c, dict) and c.get("url")]
+        return max(cands, key=lambda c: (c.get("width") or 0) * (c.get("height") or 0))["url"] if cands else None
+
+    def one(node):
+        if node.get("video_url") and (node.get("is_video") or node.get("__typename") == "GraphVideo"):
+            return "video", node["video_url"]
+        vids = node.get("video_versions") or []
+        if vids and isinstance(vids[0], dict) and vids[0].get("url"):
+            return "video", vids[0]["url"]
+        url = node.get("display_url") or best_candidate(node)
+        return ("photo", url) if url else None
+
+    def walk(x):
+        if isinstance(x, dict):
+            kids = ((x.get("edge_sidecar_to_children") or {}).get("edges")
+                    or [{"node": c} for c in (x.get("carousel_media") or [])])
+            if kids:  # a carousel: its pages, not its cover
+                for k in kids:
+                    got = one(k.get("node") or {})
+                    if got and got not in found:
+                        found.append(got)
+                return
+            if ("display_url" in x or "image_versions2" in x) and ("shortcode" in x or "code" in x or "pk" in x):
+                got = one(x)
+                if got and got not in found:
+                    found.append(got)
+                return
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    for f in sorted(folder.glob("*.dump")):
+        try:
+            walk(json.loads(f.read_text(encoding="utf-8", errors="ignore")))
+        except ValueError:
+            continue
+    return found
+
+
+def _save_media(media: list[tuple[str, str]], out_dir: Path) -> list[tuple[Path, str]]:
+    import httpx
+    files = []
+    for i, (kind, u) in enumerate(media, 1):
+        sub = fresh_dir(out_dir / f"{i:02d}")
+        try:
+            if kind == "photo":
+                p = download_image(u, sub)
+            else:
+                p = sub / "video.mp4"
+                with httpx.stream("GET", u, headers=UA, follow_redirects=True, timeout=120) as resp:
+                    resp.raise_for_status()
+                    with p.open("wb") as fh:
+                        for chunk in resp.iter_bytes():
+                            fh.write(chunk)
+                check_video(p)
+            files.append((p.rename(out_dir / f"post_{i:02d}{p.suffix}"), kind))
+        except Exception as ex:
+            log.warning("post page %d: %s", i, ex)
+    if not files:
+        raise RuntimeError("آدرس عکس‌های پست پیدا شد ولی دانلود نشد.")
+    return files
 
 
 def _insta_embed(url: str, out_dir: Path) -> list[Path]:
