@@ -5,8 +5,17 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DEST=/opt/newsbot
 
-apt-get update
-apt-get install -y python3 python3-venv ffmpeg git
+# system packages: only when something is missing, and a mirror outage must not stop an update of the bot
+need=""
+for pkg in python3 python3-venv ffmpeg git; do
+  dpkg -s "$pkg" >/dev/null 2>&1 || need="$need $pkg"
+done
+if [ -n "$need" ]; then
+  apt-get update || echo "WARNING: apt-get update failed (Ubuntu mirrors unreachable?); trying to install anyway"
+  apt-get install -y $need
+else
+  echo "System packages already installed (python3, python3-venv, ffmpeg, git)."
+fi
 
 id newsbot >/dev/null 2>&1 || useradd --system --home "$DEST" --shell /usr/sbin/nologin newsbot
 if [ "$SRC" != "$DEST" ]; then
@@ -15,8 +24,11 @@ if [ "$SRC" != "$DEST" ]; then
 fi
 cd "$DEST"
 python3 -m venv .venv
-.venv/bin/pip install --upgrade pip
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --upgrade pip || echo "WARNING: could not upgrade pip (no network?); continuing"
+.venv/bin/pip install -r requirements.txt || {
+  echo "WARNING: installing Python packages failed (PyPI unreachable?). The bot keeps the packages it already has;"
+  echo "         run this script again later if this update added new ones."
+}
 [ -f .env ] || cp .env.example .env
 chown -R newsbot:newsbot "$DEST"
 chmod 600 .env
