@@ -200,6 +200,46 @@ def _gallery(url: str, out_dir: Path) -> list[Path]:
     return files
 
 
+def _ytdlp_post(url: str, out_dir: Path) -> list[tuple[Path, str]]:
+    """Every page of a post (photos too) through yt-dlp's metadata, which Instagram also gives without login:
+    video pages are downloaded with yt-dlp, photo pages from their full-size picture."""
+    import json
+    cmd = [sys.executable, "-m", "yt_dlp", "-J", "--yes-playlist", "--ignore-no-formats-error",
+           *cookie_args(url), url]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    if r.returncode != 0 or not r.stdout.strip():
+        raise RuntimeError((r.stderr or "no metadata").strip()[-300:])
+    info = json.loads(r.stdout)
+    entries = [e for e in (info.get("entries") or [info]) if e]
+    found = []
+    for i, e in enumerate(entries, 1):
+        sub = fresh_dir(out_dir / f"{i:02d}")
+        has_video = any((f.get("vcodec") or "none") != "none" for f in e.get("formats") or [])
+        try:
+            if has_video:
+                one = [sys.executable, "-m", "yt_dlp", "-f", "bv*[height<=1080]+ba/b[height<=1080]/b",
+                       "--merge-output-format", "mp4", "--no-part", "--force-overwrites", *cookie_args(url),
+                       "-o", str(sub / "source.%(ext)s"), "--yes-playlist", "--playlist-items", str(i), url]
+                subprocess.run(one, capture_output=True, text=True, timeout=600)
+                vids = [f for f in sub.glob("source.*") if f.suffix in VIDEO_EXT and f.name.count(".") == 1]
+                if vids:
+                    v = max(vids, key=lambda f: f.stat().st_size)
+                    check_video(v)
+                    found.append((v.rename(out_dir / f"post_{i:02d}{v.suffix}"), "video"))
+                    continue
+            thumbs = [t for t in e.get("thumbnails") or [] if t.get("url")]
+            best = (max(thumbs, key=lambda t: (t.get("width") or 0) * (t.get("height") or 0) or t.get("preference") or 0)
+                    ["url"] if thumbs else e.get("thumbnail"))
+            if best:
+                p = download_image(best, sub)
+                found.append((p.rename(out_dir / f"post_{i:02d}{p.suffix}"), "photo"))
+        except Exception as ex:
+            log.warning("post page %d: %s", i, ex)
+    if not found:
+        raise RuntimeError("yt-dlp اطلاعات پست را خواند ولی هیچ عکس یا ویدئویی از آن دانلود نشد.")
+    return found
+
+
 def _insta_embed(url: str, out_dir: Path) -> list[Path]:
     """Last resort for a public Instagram post: its embed page works without login (photos only, maybe not all
     pages of a carousel)."""
@@ -310,6 +350,8 @@ def fetch_link(url: str, out_dir: Path) -> list[tuple[Path, str]]:
              else [("دانلود ویدئو (yt-dlp)", _video_step), ("دانلود پست (gallery-dl)", _gallery_step)])
     if "instagram.com" in url and not cookie_args(url):  # no (working) cookies: the no-login ways first
         steps = [("دانلود ویدئو (yt-dlp، بدون کوکی)", _video_step)]
+    if "instagram.com" in url:  # photo pages too, from yt-dlp's metadata (works without login)
+        steps.append(("عکس و ویدئوی پست (yt-dlp)", _ytdlp_post))
     steps.append(("عکس صفحه", _page_step))
     errors = []
     for label, step in steps:
