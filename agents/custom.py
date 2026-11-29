@@ -56,9 +56,8 @@ def _article(url: str) -> dict:
 def _social(url: str) -> dict:
     """A post on Instagram/YouTube/X/Telegram: its caption or description is the story."""
     cmd = [sys.executable, "-m", "yt_dlp", "-J", "--no-playlist", "--skip-download", url]
-    cookies = Path(config.YTDLP_COOKIES)
-    if cookies.is_file():
-        cmd[3:3] = ["--cookies", str(cookies)]
+    from services.download import cookie_args
+    cmd[3:3] = cookie_args(url)
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError(r.stderr[-300:])

@@ -1,4 +1,6 @@
 """Download a source video from a link with yt-dlp."""
+import logging
+import re
 import shutil
 import threading
 import time
@@ -8,6 +10,8 @@ from pathlib import Path
 
 import config
 from services.video import duration
+
+log = logging.getLogger(__name__)
 
 SKIP_SUFFIXES = {".part", ".ytdl", ".temp", ".json"}
 
@@ -36,6 +40,34 @@ _insta_lock = threading.Lock()
 _insta_last = [0.0]
 INSTA_GAP = 8          # seconds between two Instagram downloads (bursts trigger HTTP 429)
 RETRY_WAITS = (30, 90)  # waits before retrying after a 429
+
+
+# When Instagram refuses the account in cookies.txt (locked, logged out, under review), the cookies only make things
+# worse: every Instagram download then goes without them, as before cookies existed, for a while.
+INSTA_REFUSED_FOR = 6 * 3600
+_insta_refused_until = [0.0]
+_REFUSED = re.compile(r"\b40[01]\b|bad request|unauthorized|checkpoint|challenge|login required|accounts/login", re.I)
+
+
+def cookie_args(url: str) -> list[str]:
+    """yt-dlp / gallery-dl arguments for the cookies file (none for Instagram while it refuses the account)."""
+    cookies = Path(config.YTDLP_COOKIES)
+    if not cookies.is_file():
+        return []
+    if "instagram.com" in url and time.time() < _insta_refused_until[0]:
+        return []
+    return ["--cookies", str(cookies)]
+
+
+def insta_refused(url: str, err: str) -> bool:
+    """True (and cookies are skipped from now on) if Instagram refused the account in the cookies."""
+    if "instagram.com" in url and _REFUSED.search(err) and "429" not in err:
+        if time.time() >= _insta_refused_until[0]:
+            log.warning("Instagram refuses the cookies' account; downloading without cookies for %d h",
+                        INSTA_REFUSED_FOR // 3600)
+        _insta_refused_until[0] = time.time() + INSTA_REFUSED_FOR
+        return True
+    return False
 
 
 def clean_url(url: str) -> str:
@@ -80,10 +112,12 @@ def _download(url: str, out_dir: Path, use_cookies: bool = True) -> Path:
         "--no-playlist", "--no-part", "--force-overwrites", "--extractor-retries", "2",
         "-o", str(out_dir / "source.%(ext)s"), url,
     ]
-    cookies = Path(config.YTDLP_COOKIES)
-    if use_cookies and cookies.is_file():  # logged-in browser cookies: Instagram (and YouTube on servers) need them
-        cmd[3:3] = ["--cookies", str(cookies)]
+    cookies = cookie_args(url) if use_cookies else []
+    if cookies:  # logged-in browser cookies: Instagram (and YouTube on servers) need them
+        cmd[3:3] = cookies
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if r.returncode != 0 and cookies and insta_refused(url, r.stderr):
+        return _download(url, out_dir, use_cookies=False)  # the way it worked before cookies: public posts
     if r.returncode != 0:
         raise RuntimeError(_hint(url, r.stderr) + "yt-dlp failed:\n" + r.stderr[-600:])
     # the merged file is named source.<ext>; per-format pieces (source.f137.mp4) are leftovers
@@ -153,14 +187,16 @@ def _gallery(url: str, out_dir: Path) -> list[Path]:
 
     """
     cmd = [sys.executable, "-m", "gallery_dl", "-D", str(out_dir), "--no-mtime"]
-    cookies = Path(config.YTDLP_COOKIES)
-    if cookies.is_file():
-        cmd += ["--cookies", str(cookies)]
-    r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=300)
+    cookies = cookie_args(url)
+    if "instagram.com" in url and not cookies:
+        raise RuntimeError("برای پست اینستاگرام بدون کوکیِ سالم کار نمی‌کند (رفتیم سراغ راه‌های بدون لاگین).")
+    r = subprocess.run(cmd + cookies + [url], capture_output=True, text=True, timeout=300)
     files = sorted((f for f in out_dir.iterdir() if f.suffix.lower() in IMAGE_EXT + VIDEO_EXT),
                    key=lambda f: _natural(f.name))
     if not files:
-        raise RuntimeError((r.stderr or r.stdout or f"exit code {r.returncode}, no files").strip()[-300:])
+        err = (r.stderr or r.stdout or f"exit code {r.returncode}, no files").strip()
+        insta_refused(url, err)
+        raise RuntimeError(err[-300:])
     return files
 
 
@@ -178,6 +214,20 @@ def _insta_embed(url: str, out_dir: Path) -> list[Path]:
     r = httpx.get(f"https://www.instagram.com/{m.group(1)}/{m.group(2)}/embed/captioned/", headers=UA,
                   follow_redirects=True, timeout=30)
     page = r.text
+    for raw in re.findall(r'\\?"video_url\\?"\s*:\s*\\?"(.+?)\\?"', page):  # a video post
+        u = raw.replace("\\\\", "\\").replace("\\/", "/").replace("\\u0026", "&").replace("\\", "")
+        if u.startswith("http"):
+            try:
+                path = out_dir / "embed_video.mp4"
+                with httpx.stream("GET", u, headers=UA, follow_redirects=True, timeout=120) as resp:
+                    resp.raise_for_status()
+                    with path.open("wb") as f:
+                        for chunk in resp.iter_bytes():
+                            f.write(chunk)
+                check_video(path)
+                return [path]
+            except Exception:
+                pass
     urls = []
     for raw in re.findall(r'\\?"display_url\\?"\s*:\s*\\?"(.+?)\\?"', page):  # JSON in the page (often escaped)
         try:
@@ -258,8 +308,8 @@ def fetch_link(url: str, out_dir: Path) -> list[tuple[Path, str]]:
         return [(download_image(url, out_dir), "photo")]
     steps = ([("دانلود پست (gallery-dl)", _gallery_step), ("دانلود ویدئو (yt-dlp)", _video_step)] if _is_post(url)
              else [("دانلود ویدئو (yt-dlp)", _video_step), ("دانلود پست (gallery-dl)", _gallery_step)])
-    if "instagram.com" in url and Path(config.YTDLP_COOKIES).is_file():
-        steps.append(("ویدئو بدون کوکی (yt-dlp)", lambda u, d: [(_download(u, d, use_cookies=False), "video")]))
+    if "instagram.com" in url and not cookie_args(url):  # no (working) cookies: the no-login ways first
+        steps = [("دانلود ویدئو (yt-dlp، بدون کوکی)", _video_step)]
     steps.append(("عکس صفحه", _page_step))
     errors = []
     for label, step in steps:
@@ -304,7 +354,7 @@ def _page_step(url, out_dir):
         files = _insta_embed(url, out_dir)
         if not files:
             raise RuntimeError("صفحه‌ی عمومی پست هم عکسی نداد (شاید پست خصوصی یا حذف‌شده است).")
-        return [(f, "photo") for f in files]
+        return [(f, "video" if f.suffix.lower() in VIDEO_EXT else "photo") for f in files]
     if any(s in url for s in ("x.com", "twitter.com", "t.me")):
         return []  # social posts: gallery-dl is the right tool; their pages carry only a logo
     return [(_page_image(url, out_dir), "photo")]
