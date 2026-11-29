@@ -15,19 +15,6 @@
 
 قلاب جذابیت (Hook): ترامپ تو انتخابات شکست خورده، ولی تو کاخ سفید خط‌ونشان کشیده که ظرف دو هفته آینده کاری می‌کنه دنیا انگشت‌به‌دهن بمونه؛ پشت پرده این تهدید دوهفته‌ای چیه؟
 
-کلیدواژه‌های پیشنهادی تصویر (B-Roll Keywords) — به انگلیسی، دقیق و قابل جست‌وجو در بانک‌های فوتیج
-۱. فیلم‌های مستقیم و خبری اصل رویداد (Raw Footage / News Coverage)
-- Donald Trump Oval Office press briefing speaking aggressive close-up
-- Trump signing executive order national monument ceremony footage
-- Amos Hochstein interview breaking news US military strike delay
-۲. فوتیج‌های واقع‌گرایانه و فضاساز میدانی (Realistic Location / Context Footage)
-- White House West Wing night lights exterior gloomy dramatic
-- US aircraft carrier Theodore Roosevelt flight deck night operations
-- B-2 Spirit stealth bomber runway takeoff heat blur dusk
-۳. تصاویر سه‌بعدی و گرافیک‌های تحلیلی (3D Animations / Maps / Explainer Graphics)
-- Countdown clock two weeks 14 days digital 3D motion graphic
-- Persian Gulf military strike simulation red vectors animated map
-- US Centcom command center operations screen 3D infographic
 
 متن نریتور (Voice-Over)
 لحن: افشاگرانه، پرشتاب، ریتم‌دار و کوبنده
@@ -47,7 +34,6 @@
 - منبع و رفرنس: فقط منبع‌هایی که واقعاً در «خبر ورودی» آمده‌اند (رسانه‌ی منتشرکننده و کسانی که خبر از قولشان نقل شده). منبعی از خودت نساز.
 - زاویه دید: یک برچسب (مثل افشاگرانه و تهاجمی، تحلیلی و اقتصادی، هشداردهنده) + یک یا دو جمله توضیح زاویه.
 - هوک: یک یا دو جمله‌ی محاوره‌ای که بیننده را در ثانیه‌ی اول نگه دارد و با یک سؤال تمام شود.
-- B-Roll: سه دسته‌ی بالا، هر دسته دقیقاً ۳ کلیدواژه‌ی انگلیسی؛ هر کلیدواژه ۶ تا ۱۰ کلمه و به همان دقت نمونه: سوژه‌ی مشخص (نام آدم، کشتی، تجهیزات، مکان واقعی) + کنش + نوع نما (close-up, aerial, wide) + نور و حال‌وهوا (night, dusk, dramatic). کلیدواژه‌ی کلی مثل «ship at sea» یا نام رسانه ننویس.
 - نریشن: محاوره‌ای، پرشتاب و کوبنده؛ ۶۰ تا ۷۰ کلمه (حدود ۲۵ ثانیه)؛ جمله‌های کوتاه با «!» و پایان با یک سؤال بزرگ. علامت «/» یا توضیح صحنه داخل متن نریشن نگذار؛ فقط متنی که گوینده می‌خواند.
 - کپشن: کامل و رسمی‌تر از نریشن؛ خط اول تیتر + ۲ یا ۳ ایموجی؛ ۲ تا ۳ پاراگراف خبر و تحلیل با جزئیات؛ یک سؤال تحلیلی؛ و دعوت به کامنت با 👇. رفرنس خبر را در متن بیاور (مثلاً «به گزارش بلومبرگ»).
 - هشتگ‌ها: ۷ تا ۱۰ هشتگ فارسی مرتبط؛ اولی همیشه #آقای_اقتصاد.

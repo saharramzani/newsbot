@@ -19,7 +19,7 @@ from telegram.ext import (AIORateLimiter, Application, CallbackQueryHandler, Com
 import config
 from agents import bulletin
 from agents.scout import find_news
-from agents.writer import write_package
+from agents.writer import diacritize, strip_harakat, write_package
 from services import cover, docx_out, download, editor, stt, tts, video
 from services.sources_fa import source_fa
 import brands
@@ -150,9 +150,6 @@ def format_package(pkg: dict, item: dict | None = None, brand=None) -> str:
     if "cover_options" not in pkg and "scenario" in pkg:  # package written before the new format
         return _format_package_old(pkg, item, brand)
     opts = "\n".join(f"• گزینه {k}: {o.get('title', '')}" for k, o in enumerate(pkg.get("cover_options", []), 1))
-    broll = pkg.get("broll", {})
-    def kw(key):
-        return "\n".join(f"• {x}" for x in broll.get(key, [])) or "—"
     words = len(pkg.get("narration", "").split())
     flags = "\n".join(f"⚠️ {f}" for f in pkg.get("flags", [])) or "—"
     return (f"🖼 تیترهای جذاب و ضربتی کاور\n{opts}\n\n"
@@ -160,10 +157,7 @@ def format_package(pkg: dict, item: dict | None = None, brand=None) -> str:
             f"🔗 منبع و رفرنس: {pkg.get('references', '')}\n\n"
             f"🎯 زاویه دید رسانه‌ای: {pkg.get('angle', '')}\n\n"
             f"🪝 قلاب جذابیت (Hook): {pkg.get('hook', '')}\n\n"
-            f"🎞 کلیدواژه‌های تصویر (B-Roll)\n"
-            f"۱. فیلم‌های خبری اصل رویداد (Raw Footage)\n{kw('raw')}\n"
-            f"۲. فوتیج فضاساز میدانی (Location / Context)\n{kw('location')}\n"
-            f"۳. گرافیک و انیمیشن تحلیلی (3D / Maps / Explainer)\n{kw('graphics')}\n\n"
+            f"{source_links(item or {})}"
             f"🎙 متن نریتور (Voice-Over)\nلحن: {pkg.get('narration_tone', '')}\n"
             f"تعداد کلمات: {words} (حدود {words / 2.6:.0f} ثانیه)\n\n{pkg.get('narration', '')}\n\n"
             f"📝 کپشن کامل اینستاگرام\n{final_caption(pkg, item or {}, brand=brand)}\n\n"
@@ -183,6 +177,19 @@ def format_web(pkg: dict) -> str:
     if tags:
         parts += ["", f"کلیدواژه‌ها: {tags}"]
     return "\n".join(parts).replace("\n\n\n", "\n\n").strip()
+
+
+def source_links(item: dict) -> str:
+    """The original story's link(s), first publisher first."""
+    srcs, seen = [], set()
+    for x in item_sources(item):
+        if x.get("url") and x["url"] not in seen:
+            seen.add(x["url"])
+            srcs.append(x)
+    if not srcs:
+        return ""
+    head = "🔗 لینک خبر اصلی" if len(srcs) == 1 else "🔗 لینک‌های خبر اصلی (به ترتیب انتشار)"
+    return head + "\n" + "\n".join(f"• {source_fa(x)}: {x['url']}" for x in srcs) + "\n\n"
 
 
 def _format_package_old(pkg: dict, item: dict | None = None, brand=None) -> str:
@@ -421,10 +428,12 @@ async def write_and_show(update, ctx, feedback=None):
 async def ask_narration_approval(update, ctx):
     j = job(ctx)
     j["narration"] = j["pkg"]["narration"]
+    j["narration_voiced"] = await diacritize(j["narration"])  # diacritics on words the voice could misread
     await ctx.bot.send_message(
         update.effective_chat.id,
-        "🎙 متن نهایی نریشن (این متن به ElevenLabs داده می‌شود):\n\n" + j["narration"]
-        + f"\n\n({len(j['narration'])} کاراکتر ≈ همین‌قدر اعتبار ElevenLabs)\n"
+        "🎙 متن نهایی نریشن، با اعراب برای خوانش درست (این متن به ElevenLabs داده می‌شود؛ زیرنویس بدون اعراب است):\n\n"
+        + j["narration_voiced"]
+        + f"\n\n({len(j['narration_voiced'])} کاراکتر ≈ همین‌قدر اعتبار ElevenLabs)\n"
         "🧪 «پیش‌نمایش رایگان» ویدئو را با صدای رایگان می‌سازد تا بدون خرج اعتبار ببینید؛ بعد ساخت نهایی را بزنید.",
         reply_markup=Markup([[Btn("✅ ساخت " + f["label"], callback_data=f"nar_ok:{k}") for k, f in video.FORMATS.items()],
                              [Btn("🧪 پیش‌نمایش رایگان " + f["label"], callback_data=f"nar_test:{k}")
@@ -457,7 +466,10 @@ def _prepare(j):
     work = Path(prep["work"])
     work.mkdir(parents=True, exist_ok=True)
     brand = brands.get(j.get("brand"))
-    audio, engine = _step("ساخت صدا", tts.synthesize_with_info, j["narration"], work / "narration.mp3",
+    voiced = j.get("narration_voiced") or j["narration"]
+    if strip_harakat(voiced).split() != j["narration"].split():  # stale (narration edited): plain text is safe
+        voiced = j["narration"]
+    audio, engine = _step("ساخت صدا", tts.synthesize_with_info, voiced, work / "narration.mp3",
                           "edge" if j.get("preview") else None, brands.voice_id(brand) or None, brand.voice)
     prep["voice_engine"] = engine
     spoken = _step("زمان‌بندی زیرنویس با Whisper", stt.transcribe_words, audio)
