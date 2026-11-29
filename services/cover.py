@@ -213,15 +213,20 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
     fc += f";[b{len(brushes)}]{ass_filter}[tx]"
     logo_in = len(brushes) + 2
     icon_file = Path(icon_path or LOGO_ICON)
-    wide = False
+    wide = transparent = False
     if icon_file.exists():
         from PIL import Image
         with Image.open(icon_file) as im:
             wide = im.width > im.height * 1.4  # a wordmark logo, not a round icon
+            transparent = "A" in im.getbands() and im.convert("RGBA").getpixel((0, 0))[3] == 0
     if icon_file.exists() and wide:  # wide logo at the bottom centre, aspect kept, its own transparency
         cmd += ["-i", str(icon_file)]
         fc += (f";[{logo_in}:v]scale={int(w * 0.42)}:-1,format=rgba[lg];"
                f"[tx][lg]overlay=(W-w)/2:H-h-{int(h * 0.03)}[v]")
+    elif icon_file.exists() and transparent:  # a logo with its own transparent background: aspect kept, no crop
+        cmd += ["-i", str(icon_file)]
+        fc += (f";[{logo_in}:v]scale=-1:{int(icon * 1.6)},format=rgba[lg];"
+               f"[tx][lg]overlay=(W-w)/2:H-h-{int(h * 0.025)}[v]")
     elif icon_file.exists():  # small round brand icon at the bottom centre
         cmd += ["-i", str(icon_file)]
         fc += (f";[{logo_in}:v]scale={icon}:{icon},format=rgba,"
