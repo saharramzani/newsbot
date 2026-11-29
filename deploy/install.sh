@@ -25,6 +25,8 @@ fi
 cd "$DEST"
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip || echo "WARNING: could not upgrade pip (no network?); continuing"
+# downloaders follow Instagram/YouTube changes: always take their newest version
+.venv/bin/pip install --upgrade yt-dlp gallery-dl || echo "WARNING: could not update yt-dlp / gallery-dl; continuing"
 .venv/bin/pip install -r requirements.txt || {
   echo "WARNING: installing Python packages failed (PyPI unreachable?). The bot keeps the packages it already has;"
   echo "         run this script again later if this update added new ones."

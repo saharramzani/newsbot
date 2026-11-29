@@ -106,6 +106,12 @@ def _hint(url: str, stderr: str) -> str:
     if "429" in err or "too many requests" in err:
         return ("👉 اینستاگرام موقتاً جلوی درخواست‌های سرور را گرفته (درخواست زیاد در زمان کوتاه). ربات چند بار با فاصله "
                 "دوباره امتحان کرد. چند دقیقه بعد دوباره بفرستید، یا ویدئو را خودتان دانلود و در تلگرام آپلود کنید.\n\n")
+    if "instagram" in url and ("400" in err or "bad request" in err):
+        return ("👉 اینستاگرام درخواست را رد کرد (خطای 400). معمولاً یعنی حسابی که کوکی‌اش روی سرور است از نظر "
+                "اینستاگرام مشکوک شده یا از سیستم خارج شده. راه حل: همان حساب را در مرورگر باز کنید؛ اگر پیامی مثل "
+                "«این شما بودید؟» یا تأیید امنیتی آمد تأیید کنید؛ بعد کوکی‌ها را دوباره بگیرید و روی سرور بگذارید. "
+                "اگر پست خصوصی یا حذف‌شده باشد هم همین خطا می‌آید. فعلاً می‌توانید عکس یا ویدئو را خودتان دانلود و "
+                "در تلگرام بفرستید.\n\n")
     if not any(s in err for s in LOGIN_SIGNS):
         return ""
     site = "اینستاگرام" if "instagram" in url else "یوتیوب" if ("youtu" in url) else "این سایت"
@@ -143,15 +149,62 @@ def download_image(url: str, out_dir: Path) -> Path:
 
 
 def _gallery(url: str, out_dir: Path) -> list[Path]:
-    """gallery-dl: photo posts and carousels (Instagram, X, ...) -> files in post order."""
+    """gallery-dl: photo posts and carousels (Instagram, X, ...) -> files in post order.
+
+    Instagram: when its REST API refuses the post (HTTP 400, often a flagged session), the GraphQL API is tried.
+    """
     cmd = [sys.executable, "-m", "gallery_dl", "-D", str(out_dir), "--no-mtime"]
     cookies = Path(config.YTDLP_COOKIES)
     if cookies.is_file():
         cmd += ["--cookies", str(cookies)]
-    r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=300)
-    files = sorted((f for f in out_dir.iterdir() if f.suffix.lower() in IMAGE_EXT + VIDEO_EXT), key=lambda f: _natural(f.name))
-    if not files:
-        raise RuntimeError((r.stderr or r.stdout or f"exit code {r.returncode}, no files")[-400:])
+    tries = [[], ["-o", "extractor.instagram.api=graphql"]] if "instagram.com" in url else [[]]
+    errors = []
+    for extra in tries:
+        r = subprocess.run(cmd + extra + [url], capture_output=True, text=True, timeout=300)
+        files = sorted((f for f in out_dir.iterdir() if f.suffix.lower() in IMAGE_EXT + VIDEO_EXT),
+                       key=lambda f: _natural(f.name))
+        if files:
+            return files
+        errors.append((r.stderr or r.stdout or f"exit code {r.returncode}, no files").strip()[-300:])
+    raise RuntimeError("\n".join(errors))
+
+
+def _insta_embed(url: str, out_dir: Path) -> list[Path]:
+    """Last resort for a public Instagram post: its embed page works without login (photos only, maybe not all
+    pages of a carousel)."""
+    import html as html_mod
+    import json
+    import re
+
+    import httpx
+    m = re.search(r"instagram\.com/(?:[^/]+/)?(p|reel|tv)/([\w-]+)", url)
+    if not m:
+        return []
+    r = httpx.get(f"https://www.instagram.com/{m.group(1)}/{m.group(2)}/embed/captioned/", headers=UA,
+                  follow_redirects=True, timeout=30)
+    page = r.text
+    urls = []
+    for raw in re.findall(r'\\?"display_url\\?"\s*:\s*\\?"(.+?)\\?"', page):  # JSON in the page (often escaped)
+        try:
+            u = json.loads('"' + raw.replace('\\"', '"').replace("\\\\", "\\") + '"')
+        except ValueError:
+            u = raw
+        u = u.replace("\\/", "/")
+        if u.startswith("http") and u not in urls:
+            urls.append(u)
+    if not urls:
+        urls = [html_mod.unescape(x) for x in
+                re.findall(r'class="EmbeddedMediaImage"[^>]*src="([^"]+)"', page)
+                + re.findall(r'<img[^>]+class="EmbeddedMediaImage"[^>]*src="([^"]+)"', page)][:1]
+    files = []
+    for i, u in enumerate(urls, 1):
+        sub = out_dir / f"{i:02d}"
+        sub.mkdir(exist_ok=True)
+        try:
+            p = download_image(u, sub)
+            files.append(p.rename(out_dir / f"embed_{i:02d}{p.suffix}"))
+        except Exception:
+            continue
     return files
 
 
@@ -238,6 +291,11 @@ def _gallery_step(url, out_dir):
 
 
 def _page_step(url, out_dir):
-    if any(s in url for s in ("instagram.com", "x.com", "twitter.com", "t.me")):
+    if "instagram.com" in url:
+        files = _insta_embed(url, out_dir)
+        if not files:
+            raise RuntimeError("صفحه‌ی عمومی پست هم عکسی نداد (شاید پست خصوصی یا حذف‌شده است).")
+        return [(f, "photo") for f in files]
+    if any(s in url for s in ("x.com", "twitter.com", "t.me")):
         return []  # social posts: gallery-dl is the right tool; their pages carry only a logo
     return [(_page_image(url, out_dir), "photo")]
