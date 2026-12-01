@@ -1,4 +1,5 @@
 """Cover (thumbnail) for each video: a good frame from the source + bold headline banners + brand icon."""
+import re
 import subprocess
 from pathlib import Path
 
@@ -136,6 +137,29 @@ def _brush(bw: int, bh: int, rgb: tuple, seed: int, out: Path) -> tuple[int, int
     return img.size
 
 
+KEYWORD = re.compile(r"\*([^*]+)\*")  # *word* in a headline line = a key word in the accent colour
+
+
+def plain_title(text: str) -> str:
+    """A headline without the key-word marks."""
+    return text.replace("*", "")
+
+
+def _accent(text_c: str, box_c: str | None, palette: dict | None) -> str:
+    """Colour for key words: the outlet's strong colour that stands out most from this line's text and banner."""
+    def rgb(c):  # ASS &HAABBGGRR -> (r, g, b)
+        v = c[-6:]
+        return int(v[4:6], 16), int(v[2:4], 16), int(v[0:2], 16)
+
+    def dist(a, b):
+        return sum((x - y) ** 2 for x, y in zip(rgb(a), rgb(b))) ** 0.5
+
+    cands = [_hex_ass(hx) for look in ("red", "yellow", "white") for hx in (palette or {}).get(look, []) if hx]
+    cands += [_RED, _YELLOW]
+    against = [text_c] + ([box_c] if box_c else [_BLACK])  # a line without a banner has a black outline
+    return max(cands, key=lambda c: min(dist(c, x) for x in against))
+
+
 def _hex_ass(h: str) -> str:
     h = h.lstrip("#")
     return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
@@ -149,11 +173,13 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
     f = FORMATS[fmt]
     w, h = f["w"], f["h"]
     lines = title if isinstance(title, list) else split_lines(title)
-    lines = [" ".join(l.replace("{", "(").replace("}", ")").split()) for l in lines if l.strip()][:3] or ["—"]
+    marked = [" ".join(l.replace("{", "(").replace("}", ")").split()) for l in lines if plain_title(l).strip()][:3]
+    marked = marked or ["—"]
+    lines = [plain_title(l) for l in marked]  # measured and sized without the marks
     pattern = PATTERNS[len(lines)][sum(map(ord, "".join(lines))) % len(PATTERNS[len(lines)])]
 
-    max_size = 300 if fmt == "9x16" else 250
-    sizes = [_fit_size(l, w * 0.78, max_size, font_file) for l in lines]  # ~11% side margins: no word near an edge
+    max_size = 330 if fmt == "9x16" else 270
+    sizes = [_fit_size(l, w * 0.84, max_size, font_file) for l in lines]  # ~8% side margins: no word near an edge
     fname = font_name or FONT_NAME
     bflag = -1 if bold else 0  # synthetic bold, for fonts that only have a regular weight
     # the block stays inside the safe zone; a long headline gets a smaller font, never a bigger zone
@@ -182,7 +208,7 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
         if box_c:  # brush-stroke banner behind the text (drawn as an image), text without outline on top
             width100, line_h100 = _measure(line, font_file)
             text_px = width100 * (size * 100 / line_h100) / 100
-            bw = int(min(w * 0.90, text_px + size * 0.55))
+            bw = int(min(w * 0.94, text_px + size * 0.55))
             bh = int(size * 0.92)
             png = out.with_name(f"{out.stem}_brush{i}.png")
             pw, ph = _brush(bw, bh, box_rgb, sum(map(ord, line)) + i, png)
@@ -190,7 +216,9 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
             styles.append(f"Style: L{i},{fname},{size},{text_c},{text_c},{_BLACK},&H00000000,{bflag},0,0,0,100,100,0,0,1,0,0,5,0,0,0,-1")
         else:  # white text with a heavy black outline and hard shadow
             styles.append(f"Style: L{i},{fname},{size},{text_c},{text_c},{_BLACK},&H96000000,{bflag},0,0,0,100,100,0,0,1,{int(size * 0.06)},{int(size * 0.04)},5,0,0,0,-1")
-        events.append(f"Dialogue: 0,0:00:00.00,0:00:10.00,L{i},,0,0,0,,{{\\pos({w / 2:.0f},{cy:.0f})\\frz2.5}}\u200f{line}")  # Encoding -1 + RLM: right-to-left (see video.build_ass)
+        acc = _accent(text_c, box_c, palette)
+        shown = KEYWORD.sub(lambda m: f"{{\\c{acc}}}{m.group(1)}{{\\c{text_c}}}", marked[i])
+        events.append(f"Dialogue: 0,0:00:00.00,0:00:10.00,L{i},,0,0,0,,{{\\pos({w / 2:.0f},{cy:.0f})\\frz2.5}}\u200f{shown}")  # Encoding -1 + RLM: right-to-left (see video.build_ass)
 
     ass = out.with_suffix(".ass")
     ass.write_text(f"""[Script Info]
@@ -318,7 +346,7 @@ def ai_background(frame: Path, headline: str, topic: str, out: Path, fmt: str = 
     f = FORMATS[fmt]
     ratio = "9:16" if fmt == "9x16" else "4:5"
     brand = brands.get(getattr(brand, "key", brand))
-    fields = dict(ratio=ratio, headline=headline.replace("\n", " "), topic=topic or "—", style=cover_style(brand),
+    fields = dict(ratio=ratio, headline=plain_title(headline).replace("\n", " "), topic=topic or "—", style=cover_style(brand),
                   outlet=brand.outlet_en,
                   extra=f"\nTHE EDITOR'S INSTRUCTIONS FOR THIS COVER (follow them; they override the style):\n{extra}\n"
                   if extra else "")

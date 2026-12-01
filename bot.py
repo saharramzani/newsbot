@@ -769,7 +769,7 @@ async def send_cover(update, ctx, key):
         await ctx.bot.send_message(chat, f"⚠️ ساخت کاور شکست خورد (ویدئو سالم است):\n{e}")
         return
     with out.open("rb") as f:
-        await ctx.bot.send_photo(chat, f, caption="🖼 کاور: " + c["title"].replace("\n", " / "),
+        await ctx.bot.send_photo(chat, f, caption="🖼 کاور: " + cover.plain_title(c["title"]).replace("\n", " / "),
                                  reply_markup=cover_keyboard(c, key))
     with out.open("rb") as f:
         await ctx.bot.send_document(chat, f, filename="cover.jpg", caption="📥 کاور با کیفیت کامل")
@@ -872,7 +872,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
         j["cover_edit"], j["stage_before_cover"] = key, j.get("stage")
         j["stage"] = "cover_text"
-        await q.message.reply_text("متن جدید کاور را بفرستید؛ هر خط یک نوار جدا می‌شود (حداکثر ۳ خط). متن فعلی:\n\n"
+        await q.message.reply_text("متن جدید کاور را بفرستید؛ هر خط یک نوار جدا می‌شود (حداکثر ۳ خط). کلمه‌ای که "
+                                   "بین دو ستاره بیاید (مثل *ایران*) رنگی و برجسته می‌شود. متن فعلی:\n\n"
                                    + j["covers"][key]["title"])
         return
     if d == "cancel":
