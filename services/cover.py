@@ -40,7 +40,11 @@ LOOKS = {
 PATTERNS = {1: [["red"]], 2: [["plain", "red"], ["white", "red"], ["yellow", "red"]],
             3: [["white", "yellow", "red"], ["plain", "yellow", "red"], ["yellow", "white", "red"]]}
 # vertical centre of the headline block, as a fraction of the height
-BLOCK_CENTER = {"9x16": 0.70, "4x5": 0.66}
+BLOCK_CENTER = {"9x16": 0.68, "4x5": 0.70}  # headline: centre / lower-middle
+# safe zone of the headline block (fractions of the height): clear of the logo on top, of Instagram's buttons at the
+# bottom and of the profile grid's 3:4 crop
+SAFE = {"9x16": (0.50, 0.85), "4x5": (0.46, 0.92)}
+LOGO_TOP = {"9x16": 0.125, "4x5": 0.05}  # the logo's distance from the top edge (inside the grid crop)
 
 
 def split_lines(title: str) -> list[str]:
@@ -148,21 +152,21 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
     lines = [" ".join(l.replace("{", "(").replace("}", ")").split()) for l in lines if l.strip()][:3] or ["—"]
     pattern = PATTERNS[len(lines)][sum(map(ord, "".join(lines))) % len(PATTERNS[len(lines)])]
 
-    max_size = 330 if fmt == "9x16" else 270
-    sizes = [_fit_size(l, w * 0.84, max_size, font_file) for l in lines]
+    max_size = 300 if fmt == "9x16" else 250
+    sizes = [_fit_size(l, w * 0.78, max_size, font_file) for l in lines]  # ~11% side margins: no word near an edge
     fname = font_name or FONT_NAME
     bflag = -1 if bold else 0  # synthetic bold, for fonts that only have a regular weight
-    # the block must stay between ~38% of the height and just above the logo; shrink it if it does not fit
-    icon = icon_size or (120 if fmt == "9x16" else 100)
+    # the block stays inside the safe zone; a long headline gets a smaller font, never a bigger zone
+    icon = icon_size or (150 if fmt == "9x16" else 120)
     if icon_size and fmt == "4x5":
         icon = int(icon * 0.85)
-    bottom = h - int(h * 0.035) - icon - 40
-    top = h * 0.38
+    top, bottom = (h * k for k in SAFE[fmt])
+    logo_y = int(h * LOGO_TOP[fmt])
     total = sum(s * 1.12 for s in sizes)
     if total > bottom - top:
         sizes = [int(s * (bottom - top) / total) for s in sizes]
     heights = [s * 1.12 for s in sizes]  # banners nearly touch, like the references
-    center = min(h * BLOCK_CENTER[fmt], bottom - sum(heights) / 2)
+    center = max(top + sum(heights) / 2, min(h * BLOCK_CENTER[fmt], bottom - sum(heights) / 2))
     y = center - sum(heights) / 2
     styles, events, brushes = [], [], []
     for i, (line, size, look) in enumerate(zip(lines, sizes, pattern)):
@@ -178,7 +182,7 @@ def compose(bg: Path, title, out: Path, fmt: str = "9x16", icon_path: Path | Non
         if box_c:  # brush-stroke banner behind the text (drawn as an image), text without outline on top
             width100, line_h100 = _measure(line, font_file)
             text_px = width100 * (size * 100 / line_h100) / 100
-            bw = int(min(w * 0.97, text_px + size * 0.55))
+            bw = int(min(w * 0.90, text_px + size * 0.55))
             bh = int(size * 0.92)
             png = out.with_name(f"{out.stem}_brush{i}.png")
             pw, ph = _brush(bw, bh, box_rgb, sum(map(ord, line)) + i, png)
@@ -206,7 +210,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
     fonts = Path("assets/fonts")
     ass_filter = f"ass={_filter_path(ass)}" + (f":fontsdir={_filter_path(fonts)}" if fonts.exists() else "")
     # darken towards the bottom so the headline pops, like the reference covers
-    shade = f"color=black:s={w}x{h},format=rgba,geq=r=0:g=0:b=0:a='clip(255*(Y/H-0.35)/0.65*0.85\\,0\\,220)'"
+    shade = f"color=black:s={w}x{h},format=rgba,geq=r=0:g=0:b=0:a='clip(255*(Y/H-0.35)/0.65*0.85\\,0\\,220)+clip(255*(0.22-Y/H)/0.22*0.45\\,0\\,115)'"
     cmd = ["ffmpeg", "-y", "-i", str(bg), "-f", "lavfi", "-i", shade]
     fc = f"[0:v]eq=contrast=1.08:saturation=1.15[bg];[bg][1:v]overlay=0:0[b0]"
     for k, (png, bx, by) in enumerate(brushes):  # brush banners, then the text above them
@@ -221,19 +225,20 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         with Image.open(icon_file) as im:
             wide = im.width > im.height * 1.4  # a wordmark logo, not a round icon
             transparent = "A" in im.getbands() and im.convert("RGBA").getpixel((0, 0))[3] == 0
-    if icon_file.exists() and wide:  # wide logo at the bottom centre, aspect kept, its own transparency
+    # the logo: top centre, unchanged (only scaled), away from the edge
+    if icon_file.exists() and wide:  # wide wordmark logo, aspect kept, its own transparency
         cmd += ["-i", str(icon_file)]
-        fc += (f";[{logo_in}:v]scale={int(w * 0.42)}:-1,format=rgba[lg];"
-               f"[tx][lg]overlay=(W-w)/2:H-h-{int(h * 0.03)}[v]")
+        fc += (f";[{logo_in}:v]scale={int(w * 0.38)}:-1,format=rgba[lg];"
+               f"[tx][lg]overlay=(W-w)/2:{logo_y}[v]")
     elif icon_file.exists() and transparent:  # a logo with its own transparent background: aspect kept, no crop
         cmd += ["-i", str(icon_file)]
-        fc += (f";[{logo_in}:v]scale=-1:{int(icon * 1.6)},format=rgba[lg];"
-               f"[tx][lg]overlay=(W-w)/2:H-h-{int(h * 0.025)}[v]")
-    elif icon_file.exists():  # small round brand icon at the bottom centre
+        fc += (f";[{logo_in}:v]scale=-1:{int(icon * 1.3)},format=rgba[lg];"
+               f"[tx][lg]overlay=(W-w)/2:{logo_y}[v]")
+    elif icon_file.exists():  # a square logo on its own background: round badge
         cmd += ["-i", str(icon_file)]
         fc += (f";[{logo_in}:v]scale={icon}:{icon},format=rgba,"
                f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2-1),255,0)'[lg];"
-               f"[tx][lg]overlay=(W-w)/2:H-h-{int(h * 0.035)}[v]")
+               f"[tx][lg]overlay=(W-w)/2:{logo_y}[v]")
     else:
         fc += ";[tx]null[v]"
     _run(cmd + ["-filter_complex", fc, "-map", "[v]", "-frames:v", "1", "-q:v", "2", str(out)])
@@ -255,6 +260,20 @@ Story: {topic}
 
 STYLE:
 {style}
+
+COMPOSITION (the cover must also work cropped to the Instagram profile grid):
+- Top ~20%: calm, uncluttered area (the outlet's logo is placed at the top centre later).
+- Centre: the main subject of the story, large, sharp, cinematic; keep it and every important element well inside
+  the frame, never touching or cut by the edges.
+- Lower-middle (about 50% to 85% of the height): darker and simpler, because the headline is placed there later.
+CHOOSING THE IMAGE: analyse the story first and show exactly what it is about (Trump news: Trump and US symbols;
+Iran: Iranian flag, landmarks, infrastructure; negotiations: the diplomats involved and a diplomatic setting; oil:
+refineries, tankers, rigs, tanks; war: military equipment and a map of the region; economy: charts, currency,
+markets, financial buildings). Never use an unrelated person or subject. Realistic, dramatic professional lighting,
+depth of field, good contrast; striking but not cluttered.
+CONTENT STANDARDS: war and violence are shown in a news-like, non-graphic way: no blood, no bodies, no gore, no
+distressing scenes. Do not stage a fake "documentary" moment (e.g. an event that did not happen); prefer symbolic
+compositions. Nothing misleading.
 {extra}
 The attached image is real material for this story (a frame of the news footage or a photo). Build the design around
 it: keep any real person in it recognisable and unaltered (same face, expression, gesture; you may cut them out,
@@ -269,6 +288,20 @@ Story: {topic}
 
 STYLE:
 {style}
+
+COMPOSITION (the cover must also work cropped to the Instagram profile grid):
+- Top ~20%: calm, uncluttered area (the outlet's logo is placed at the top centre later).
+- Centre: the main subject of the story, large, sharp, cinematic; keep it and every important element well inside
+  the frame, never touching or cut by the edges.
+- Lower-middle (about 50% to 85% of the height): darker and simpler, because the headline is placed there later.
+CHOOSING THE IMAGE: analyse the story first and show exactly what it is about (Trump news: Trump and US symbols;
+Iran: Iranian flag, landmarks, infrastructure; negotiations: the diplomats involved and a diplomatic setting; oil:
+refineries, tankers, rigs, tanks; war: military equipment and a map of the region; economy: charts, currency,
+markets, financial buildings). Never use an unrelated person or subject. Realistic, dramatic professional lighting,
+depth of field, good contrast; striking but not cluttered.
+CONTENT STANDARDS: war and violence are shown in a news-like, non-graphic way: no blood, no bodies, no gore, no
+distressing scenes. Do not stage a fake "documentary" moment (e.g. an event that did not happen); prefer symbolic
+compositions. Nothing misleading.
 {extra}
 Show the story through places and symbols only. Do NOT show any real, identifiable person.
 NO text, letters, numbers, logos or watermarks anywhere in the image (a separate step adds the headline)."""
