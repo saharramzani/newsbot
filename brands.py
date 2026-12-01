@@ -103,9 +103,36 @@ def font_ok(b: Brand, where: str) -> bool:
     return not f or (ROOT / f).is_file()
 
 
+SETTINGS_FILE = ROOT / "outlet_settings.json"  # set with /voice in the bot; not in git
+
+
+def settings(b: Brand) -> dict:
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get(b.key, {})
+    except (OSError, ValueError):
+        return {}
+
+
+def save_setting(b: Brand, **values) -> None:
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    data.setdefault(b.key, {}).update(values)
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(SETTINGS_FILE)
+
+
 def voice_id(b: Brand) -> str:
-    """The outlet's ElevenLabs voice: VOICE_ID_<KEY> in .env, else voice_id in brand.json, else ELEVENLABS_VOICE_ID."""
-    return config.get(f"VOICE_ID_{b.key.upper()}", "").strip() or b.voice_id
+    """The outlet's ElevenLabs voice: chosen in the bot (/voice), else VOICE_ID_<KEY> in .env, else voice_id in
+    brand.json, else ELEVENLABS_VOICE_ID."""
+    return (settings(b).get("voice_id") or config.get(f"VOICE_ID_{b.key.upper()}", "").strip() or b.voice_id)
+
+
+def tone(b: Brand) -> str:
+    """The outlet's narration tone: changed in the bot (/voice), else brand.json."""
+    return settings(b).get("tone") or b.tone
 
 
 def bulletin_username(b: Brand) -> str:

@@ -247,7 +247,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     own = brands.available()
     hello = f"سلام 👋 این‌جا ربات {own[0].label} است." if len(own) == 1 else "سلام 👋"
     await update.message.reply_text(hello + "\n/news ← جست‌وجوی خبرهای مهم\n/list ← برگشت به همان لیست اخبار (بدون جست‌وجوی دوباره)\n"
-                                    "/bulletin ← ساخت بولتن خبری (فایل Word)\n/cancel ← لغو کار جاری\n\n"
+                                    "/bulletin ← ساخت بولتن خبری (فایل Word)\n/voice ← صدا و لحن گوینده‌ی ریل‌ها\n/cancel ← لغو کار جاری\n\n"
                                     "📝 خبر خودتان: لینک خبر یا متن کامل آن را بفرستید تا برایش سناریو بنویسم.")
 
 
@@ -799,6 +799,28 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text("📤 در حال ارسال دوباره…")
         await send_result(update.effective_chat.id, ctx, d[7:])
         return
+    if d.startswith("vc_"):
+        if not d.startswith(("vc_pick:", "vc_fa:")):  # the voice list stays, to listen to several voices
+            await q.edit_message_reply_markup(None)
+        action, _, rest = d.partition(":")
+        key, _, vid = rest.partition(":")
+        if action == "vc_brand":
+            await voice_home(update, ctx, key)
+        elif action == "vc_list":
+            await voice_list(update, ctx, key)
+        elif action == "vc_pick":
+            await voice_pick(update, ctx, key, vid)
+        elif action == "vc_fa":
+            await voice_fa_sample(update, ctx, key, vid)
+        elif action == "vc_set":
+            await voice_set(update, ctx, key, vid)
+        elif action == "vc_tone":
+            j["tone_brand"], j["stage_before_tone"] = key, j.get("stage")
+            j["stage"] = "tone_edit"
+            await q.message.reply_text(
+                "لحن تازه‌ی نریشن را بنویسید (چند صفت و توضیح کوتاه)، مثلاً:\n"
+                "«جدی و خبری، با ریتم تند و جمله‌های کوتاه؛ بدون شوخی؛ آخرش یک سؤال تحلیلی»")
+        return
     if d == "custom_no":
         ctx.user_data.pop("custom_text", None)
         await q.edit_message_reply_markup(None)
@@ -991,6 +1013,18 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text("🖼 در حال ساخت کاور جدید…")
             await send_cover(update, ctx, key)
         return
+    if stage == "tone_edit":
+        key = j.pop("tone_brand", None)
+        j["stage"] = j.pop("stage_before_tone", None)
+        if key:
+            b = brands.get(key)
+            try:
+                brands.save_setting(b, tone=text.strip())
+            except OSError as e:
+                await update.message.reply_text(f"❌ ذخیره نشد: {e}")
+                return
+            await update.message.reply_text(f"✅ لحن {b.label} ذخیره شد؛ از سناریوی بعدی اعمال می‌شود.")
+        return
     if stage == "plan_feedback":
         j["stage"] = None
         if not j.get("prep"):
@@ -1022,6 +1056,87 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await offer_custom(update, ctx, text)
     else:
         await update.message.reply_text("برای شروع /news\nیا لینک یا متن یک خبر را بفرستید تا برایش سناریو بنویسم.")
+
+
+# ---------- voice and tone of each outlet (/voice) ----------
+VOICE_SAMPLE = "سلام! این نمونه‌ی صدای {name} است؛ خبرهای مهم امروز را با هم مرور می‌کنیم."
+
+
+async def cmd_voice(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if len(brands.available()) > 1:
+        await update.message.reply_text("صدا و لحن کدام رسانه؟", reply_markup=brand_keyboard("vc_brand"))
+        return
+    await voice_home(update, ctx, brands.DEFAULT)
+
+
+async def voice_home(update, ctx, key: str):
+    b = brands.get(key)
+    vid = brands.voice_id(b) or config.ELEVENLABS_VOICE_ID
+    name = brands.settings(b).get("voice_name") or ("صدای پیش‌فرض (.env)" if vid else "تنظیم نشده")
+    await ctx.bot.send_message(
+        update.effective_chat.id,
+        f"🎙 {b.label}\n\nصدای فعلی: {name}\n\n✍️ لحن فعلی نریشن:\n{brands.tone(b) or '— (لحن نمونه‌ی سناریو)'}",
+        reply_markup=Markup([[Btn("🎙 انتخاب صدا", callback_data=f"vc_list:{b.key}")],
+                             [Btn("✍️ تغییر لحن", callback_data=f"vc_tone:{b.key}")]]))
+
+
+async def voice_list(update, ctx, key: str):
+    chat = update.effective_chat.id
+    try:
+        vs = await asyncio.to_thread(tts.voices)
+    except Exception as e:
+        await ctx.bot.send_message(chat, f"❌ فهرست صداهای ElevenLabs گرفته نشد:\n{e}")
+        return
+    ctx.user_data["voices"] = {v["id"]: v for v in vs}
+    rows = [[Btn(f"{v['name'][:30]}" + (f" ({v['info'][:22]})" if v["info"] else ""),
+                 callback_data=f"vc_pick:{key}:{v['id']}")] for v in vs[:60]]
+    await ctx.bot.send_message(
+        chat, "صدای مورد نظر را انتخاب کنید تا نمونه‌اش را بشنوید (نمونه‌ی انگلیسی رایگان است).\n"
+              "صداهای دیگر را اول در سایت ElevenLabs (Voice Library) به حسابتان اضافه کنید تا این‌جا بیایند.",
+        reply_markup=Markup(rows))
+
+
+async def voice_pick(update, ctx, key: str, vid: str):
+    chat = update.effective_chat.id
+    v = ctx.user_data.get("voices", {}).get(vid, {"id": vid, "name": vid, "preview": ""})
+    b = brands.get(key)
+    buttons = Markup([[Btn(f"✅ همین برای {b.name}", callback_data=f"vc_set:{key}:{vid}")],
+                      [Btn("🔊 نمونه‌ی فارسی (حدود ۷۰ کاراکتر اعتبار)", callback_data=f"vc_fa:{key}:{vid}")]])
+    if v.get("preview"):
+        try:
+            await ctx.bot.send_audio(chat, v["preview"], caption=f"🔊 {v['name']} {v.get('info', '')}",
+                                     reply_markup=buttons)
+            return
+        except Exception:
+            log.exception("voice preview failed")
+    await ctx.bot.send_message(chat, f"🎙 {v['name']} (نمونه‌ی رایگان ندارد)", reply_markup=buttons)
+
+
+async def voice_fa_sample(update, ctx, key: str, vid: str):
+    chat = update.effective_chat.id
+    b = brands.get(key)
+    out = config.WORK_DIR / f"voice_sample_{vid}.mp3"
+    try:
+        await asyncio.to_thread(tts._elevenlabs, VOICE_SAMPLE.format(name=b.name), out, vid,
+                                (b.voice or {}).get("elevenlabs"))
+    except Exception as e:
+        await ctx.bot.send_message(chat, f"❌ نمونه ساخته نشد:\n{e}")
+        return
+    with out.open("rb") as f:
+        await ctx.bot.send_audio(chat, f, caption="🔊 نمونه‌ی فارسی",
+                                 reply_markup=Markup([[Btn(f"✅ همین برای {b.name}", callback_data=f"vc_set:{key}:{vid}")]]))
+
+
+async def voice_set(update, ctx, key: str, vid: str):
+    b = brands.get(key)
+    v = ctx.user_data.get("voices", {}).get(vid, {})
+    try:
+        brands.save_setting(b, voice_id=vid, voice_name=v.get("name", vid))
+    except OSError as e:
+        await ctx.bot.send_message(update.effective_chat.id, f"❌ ذخیره نشد: {e}")
+        return
+    await ctx.bot.send_message(update.effective_chat.id,
+                               f"✅ از این به بعد ریل‌های {b.label} با صدای «{v.get('name', vid)}» ساخته می‌شوند.")
 
 
 # ---------- the user's own news (a link or the text of a story) ----------
@@ -1253,6 +1368,7 @@ async def set_menu(app):
         await app.bot.set_my_commands([
             BotCommand("news", "جست‌وجوی خبرهای مهم"),
             BotCommand("list", "برگرد به لیست اخبار"),
+            BotCommand("voice", "صدا و لحن گوینده"),
             BotCommand("bulletin", "ساخت بولتن خبری (Word)"),
             BotCommand("cancel", "لغو کار جاری"),
         ])
@@ -1309,6 +1425,7 @@ def main():
     app.add_handler(CommandHandler("cancel", cmd_cancel, filters=allowed))
     app.add_handler(CommandHandler("bulletin", cmd_bulletin, filters=allowed))
     app.add_handler(CommandHandler("list", cmd_list, filters=allowed))
+    app.add_handler(CommandHandler("voice", cmd_voice, filters=allowed))
     app.add_handler(MessageHandler(allowed & (filters.VIDEO | filters.ANIMATION | filters.PHOTO | filters.Document.VIDEO
                                               | filters.Document.IMAGE), on_media))
     app.add_handler(MessageHandler(allowed & filters.TEXT & ~filters.COMMAND, on_text))

@@ -6,3 +6,6 @@ cookies.txt
 bots/
 # licensed fonts: copy to the server by hand, never into the public repository
 assets/fonts/BYekan.ttf
+# voice and tone chosen in the bot (/voice)
+outlet_settings.json
+outlet_settings.tmp

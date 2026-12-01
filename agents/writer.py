@@ -49,8 +49,9 @@ def _persian_sources(news: dict) -> dict:
 
 async def write_package(news: dict, feedback: str | None = None, previous: dict | None = None, brand=None) -> dict:
     brand = brands.get(getattr(brand, "key", brand))
+    t = brands.tone(brand)
     tone = (f"\n## لحن این رسانه (مهم‌تر از لحن نمونه)\nنریشن و هوک را با این لحن بنویس و narration_tone را هم همین بگذار: "
-            f"{brand.tone}\n") if brand.tone else ""
+            f"{t}\n") if t else ""
     system = brand.text("writer_style") + tone + (OUTPUT_SPEC + MULTI_SOURCE).replace("{hashtag}", brand.hashtag).replace("{outlet}", brand.name)
     news = _persian_sources(news)
     note = news.pop("user_note", "")

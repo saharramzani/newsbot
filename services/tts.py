@@ -43,10 +43,25 @@ def synthesize_with_info(text: str, out_path: Path, engine: str | None = None,
     try:
         return _elevenlabs(text, out_path, voice_id or config.ELEVENLABS_VOICE_ID, voice.get("elevenlabs")), "elevenlabs"
     except ElevenLabsError as e:
-        missing_key = not (config.ELEVENLABS_API_KEY and config.ELEVENLABS_VOICE_ID)
+        missing_key = not (config.ELEVENLABS_API_KEY and (voice_id or config.ELEVENLABS_VOICE_ID))
         if config.FALLBACK_TTS != "edge" or not (missing_key or e.status in FALLBACK_STATUSES):
             raise
         return _edge(text, out_path, edge_voice, edge_rate), "edge"
+
+
+def voices() -> list[dict]:
+    """The voices of the ElevenLabs account (own, cloned and saved library voices), with their free preview."""
+    import httpx
+    r = httpx.get("https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": config.ELEVENLABS_API_KEY},
+                  timeout=30)
+    r.raise_for_status()
+    out = []
+    for v in r.json().get("voices", []):
+        labels = v.get("labels") or {}
+        info = " · ".join(x for x in (labels.get("gender"), labels.get("accent"), labels.get("age")) if x)
+        out.append({"id": v["voice_id"], "name": v.get("name", "?"), "info": info,
+                    "preview": v.get("preview_url") or "", "category": v.get("category", "")})
+    return out
 
 
 def _edge(text: str, out_path: Path, voice: str | None = None, rate: str | None = None) -> Path:
