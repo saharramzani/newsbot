@@ -149,7 +149,8 @@ def keep_relevant(items: list[dict], brand) -> list[dict]:
     words = load_keywords(brand)
     if not words:
         return items
-    return [i for i in items if any(w in _norm(i.get("title", "") + " " + i.get("snippet", "")) for w in words)]
+    # the headline only: summaries mention "building" in every earthquake or accident story
+    return [i for i in items if any(w in _norm(i.get("title", "")) for w in words)]
 
 
 async def _fetch_all(brand=None) -> tuple[list[dict], list[str], int]:
