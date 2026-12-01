@@ -784,7 +784,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.answer()
     except BadRequest:  # button pressed while the bot was offline: Telegram no longer accepts the answer
         pass
-    if q.from_user.id not in config.ALLOWED_USER_IDS:
+    if q.from_user.id not in users():
         return
     j, d = job(ctx), q.data
     # state is lost if the bot restarted, or the button belongs to an older round
@@ -1397,6 +1397,14 @@ async def set_menu(app):
         log.exception("could not set the command menu")
 
 
+def users() -> set[int]:
+    """Who may use this bot. An outlet's own bot: ALLOWED_USER_IDS_<OUTLET> if set (people for that outlet only),
+    else ALLOWED_USER_IDS. Bots for several outlets and bulletin bots: ALLOWED_USER_IDS."""
+    if config.BOT_MODE == "brand" and config.BOT_BRAND in brands.BRANDS:
+        return brands.allowed_users(brands.get(config.BOT_BRAND))
+    return set(config.ALLOWED_USER_IDS)
+
+
 def main():
     if not config.TELEGRAM_BOT_TOKEN:
         raise SystemExit("TELEGRAM_BOT_TOKEN is not set")
@@ -1416,8 +1424,8 @@ def main():
            .rate_limiter(AIORateLimiter(max_retries=5))
            .persistence(PicklePersistence(filepath=config.WORK_DIR / "state.pickle")).post_init(set_menu).build())
     if config.BOT_MODE == "hub":  # the mother bot only shows the outlet menu
-        everyone = set(config.ALLOWED_USER_IDS).union(*(brands.allowed_users(b) for b in brands.BRANDS.values()))
-        hub_users = filters.User(user_id=list(everyone))
+        # only the shared list: someone added for one outlet (deploy/bots.py allow) uses that outlet's bot only
+        hub_users = filters.User(user_id=list(config.ALLOWED_USER_IDS))
         app.add_handler(MessageHandler(hub_users, hub_start))
         app.add_error_handler(on_error)
         log.info("hub bot: %s", ", ".join(f"{b.key}=@{brands.bot_username(b) or '?'}" for b in brands.BRANDS.values()))
@@ -1440,7 +1448,8 @@ def main():
         if not (brands.font_ok(b, "subtitle") and brands.font_ok(b, "cover")):
             log.warning("%s: font file %s is missing; the default font is used instead (copy it to the server)",
                         b.name, b.subtitle.get("font_file") or b.cover.get("font_file"))
-    allowed = filters.User(user_id=list(config.ALLOWED_USER_IDS))
+    allowed = filters.User(user_id=list(users()))
+    log.info("%d people may use this bot", len(users()))
     app.add_handler(CommandHandler("start", cmd_start, filters=allowed))
     app.add_handler(CommandHandler("news", cmd_news, filters=allowed))
     app.add_handler(CommandHandler("cancel", cmd_cancel, filters=allowed))

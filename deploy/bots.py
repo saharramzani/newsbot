@@ -7,6 +7,9 @@
                                                  (08:00 yesterday to 08:00 today, with analysis; shown in the hub)
   python3 deploy/bots.py hub                     refresh the mother bot's menu after adding an outlet bot
   python3 deploy/bots.py status                  list the bots
+  python3 deploy/bots.py allow energy_time 123456789   one more person, for this outlet's bot ONLY
+                                                 (the others and the bulletin bots stay as they are)
+  python3 deploy/bots.py disallow energy_time 123456789   remove that person from this outlet's bot
 
 Tokens are typed hidden and stored only in /opt/newsbot/bots/<name>.env (readable by the bot user only).
 """
@@ -142,6 +145,24 @@ def main():
     elif a[0] == "hub":
         if not refresh_hub():
             print("No mother bot yet: python3 deploy/bots.py add newsroom hub")
+    elif a[0] in ("allow", "disallow") and len(a) == 3:
+        outlet, uid = a[1], a[2].strip()
+        if outlet not in brands():
+            sys.exit(f"Unknown outlet {outlet!r}. Outlets: {', '.join(brands())}")
+        if not uid.isdigit():
+            sys.exit("The user ID is a number (the person can get it from @userinfobot).")
+        env = read_env(MAIN_ENV)
+        key = f"ALLOWED_USER_IDS_{outlet.upper()}"
+        # an outlet's own list starts as a copy of the shared list, so nobody loses access to it
+        ids = [x.strip() for x in (env.get(key) or env.get("ALLOWED_USER_IDS", "")).split(",") if x.strip()]
+        if a[0] == "allow" and uid not in ids:
+            ids.append(uid)
+        elif a[0] == "disallow":
+            ids = [x for x in ids if x != uid]
+        set_env(MAIN_ENV, {key: ",".join(ids)})
+        subprocess.run("systemctl restart newsbot 'newsbot@*'", shell=True)
+        print(f"{key}={','.join(ids)}")
+        print(f"Only the {outlet} bot uses this list; ALLOWED_USER_IDS (all other bots) is unchanged.")
     elif a[0] == "status":
         main_env = read_env(MAIN_ENV)
         print(f"newsbot (main): mode={main_env.get('BOT_MODE', 'multi')} outlet={main_env.get('BOT_BRAND', '-')}")
