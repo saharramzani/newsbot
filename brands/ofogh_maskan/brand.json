@@ -4,16 +4,20 @@
   "hashtag": "#افق_مسکن",
   "outlet_en": "Ofogh Maskan, a Persian-language outlet about Iran's housing market and the macroeconomics behind it",
   "voice_id": "",
-  "highlight": "#EA580C",
+  "highlight": "#7EB6FF",
   "order": 5,
   "subtitle": {
-    "font": "Vazirmatn SemiBold",
-    "color": "#1F2937",
-    "highlight": "#EA580C",
-    "box": true,
-    "box_color": "#FFFFFF",
-    "box_alpha": 25,
-    "bottom": 430
+    "font": "Vazirmatn ExtraBold",
+    "color": "#FFFFFF",
+    "highlight": "#7EB6FF",
+    "outline_color": "#0B2A5B",
+    "outline": 4,
+    "shadow": 0,
+    "bottom": {
+      "9x16": 250,
+      "4x5": 250
+    },
+    "words": 2
   },
   "voice": {
     "elevenlabs": {
@@ -31,6 +35,27 @@
     "writer_style": "brands/ofogh_maskan/writer_style.md",
     "template_9x16": "brands/ofogh_maskan/template_9x16.png",
     "template_4x5": "brands/ofogh_maskan/template_4x5.png",
-    "cover_icon": "brands/ofogh_maskan/icon.png"
+    "cover_icon": "brands/ofogh_maskan/logo.png"
+  },
+  "cover": {
+    "palette": {
+      "plain": [
+        "#FFFFFF",
+        null
+      ],
+      "white": [
+        "#023473",
+        "#FFFFFF"
+      ],
+      "yellow": [
+        "#FFFFFF",
+        "#023473"
+      ],
+      "red": [
+        "#023473",
+        "#7EB6FF"
+      ]
+    },
+    "icon_size": 230
   }
 }
