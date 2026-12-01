@@ -1,5 +1,5 @@
 # منابع خبری «افق مسکن» — هر خط: نام | آدرس فید (خطی که با # شروع شود غیرفعال است)
-# فقط منابع مسکن و اقتصاد ایران؛ منابع نفت و انرژی عمداً این‌جا نیستند.
+# منابع مسکن و اقتصاد ایران؛ منابع تخصصی نفت و انرژی عمداً این‌جا نیستند (فیلتر هم خبر نفت را حذف می‌کند).
 
 # --- جست‌وجوی موضوعی در خبرگزاری‌های ایرانی (Google News) ---
 مسکن: بازار مسکن (Google News) | https://news.google.com/rss/search?q=%D8%A8%D8%A7%D8%B2%D8%A7%D8%B1+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
@@ -19,9 +19,14 @@
 اکوایران | https://ecoiran.com/feeds/
 اقتصادنیوز (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadnews.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
 اقتصادآنلاین (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadonline.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
-تسنیم (Google News) | https://news.google.com/rss/search?q=site%3Atasnimnews.com+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-فارس (Google News) | https://news.google.com/rss/search?q=site%3Afarsnews.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+تسنیم (Google News) | https://news.google.com/rss/search?q=site:tasnimnews.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+فارس (Google News) | https://news.google.com/rss/search?q=site:farsnews.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
 ایسنا (Google News) | https://news.google.com/rss/search?q=site%3Aisna.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
 ایرنا (Google News) | https://news.google.com/rss/search?q=site%3Airna.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
 شرق | https://www.sharghdaily.com/feeds/
 خانه ملت (Google News) | https://news.google.com/rss/search?q=site%3Aicana.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
+دانشجو | https://snn.ir/fa/rss/allnews
+
+# --- خارجی: فقط اقتصاد کلان (تورم، دلار، تحریم) ---
+Bloomberg Economics | https://feeds.bloomberg.com/economics/news.rss
+BBC Persian | https://feeds.bbci.co.uk/persian/rss.xml
