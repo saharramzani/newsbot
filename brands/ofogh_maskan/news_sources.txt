@@ -1,27 +1,16 @@
 # منابع خبری «افق مسکن» — هر خط: نام | آدرس فید (خطی که با # شروع شود غیرفعال است)
-# فقط خبرهای مسکن: از هر رسانه فقط خبرهایی که درباره‌ی مسکن، اجاره، آپارتمان، ساختمان یا انبوه‌سازان است.
+# ربات از این منابع فقط خبرهایی را برمی‌دارد که یکی از کلمه‌های keywords.txt را دارند (مسکن، اجاره، ساختمان، تورم و ...).
 
-# --- جست‌وجوی موضوعی (Google News) ---
-مسکن: بازار مسکن (Google News) | https://news.google.com/rss/search?q=%D8%A8%D8%A7%D8%B2%D8%A7%D8%B1+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: قیمت مسکن (Google News) | https://news.google.com/rss/search?q=%D9%82%DB%8C%D9%85%D8%AA+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: اجاره‌بها (Google News) | https://news.google.com/rss/search?q=%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+%D8%A8%D9%87%D8%A7+%D9%85%D8%B3%D8%AA%D8%A7%D8%AC%D8%B1%D8%A7%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: وام مسکن (Google News) | https://news.google.com/rss/search?q=%D9%88%D8%A7%D9%85+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: انبوه‌سازان (Google News) | https://news.google.com/rss/search?q=%D8%A7%D9%86%D8%A8%D9%88%D9%87+%D8%B3%D8%A7%D8%B2%D8%A7%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: ساخت‌وساز (Google News) | https://news.google.com/rss/search?q=%D8%B3%D8%A7%D8%AE%D8%AA+%D9%88+%D8%B3%D8%A7%D8%B2+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: نهضت ملی مسکن (Google News) | https://news.google.com/rss/search?q=%D9%86%D9%87%D8%B6%D8%AA+%D9%85%D9%84%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: وزارت راه و شهرسازی (Google News) | https://news.google.com/rss/search?q=%D9%88%D8%B2%D8%A7%D8%B1%D8%AA+%D8%B1%D8%A7%D9%87+%D9%88+%D8%B4%D9%87%D8%B1%D8%B3%D8%A7%D8%B2%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: اقتصاد کلان و مسکن (Google News) | https://news.google.com/rss/search?q=%D8%AA%D9%88%D8%B1%D9%85+%D9%86%D9%82%D8%AF%DB%8C%D9%86%DA%AF%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
-مسکن: سود بانکی و مسکن (Google News) | https://news.google.com/rss/search?q=%D9%86%D8%B1%D8%AE+%D8%B3%D9%88%D8%AF+%D8%A8%D8%A7%D9%86%DA%A9%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+# --- مستقیم از سایت‌ها ---
+دنیای اقتصاد | https://donya-e-eqtesad.com/feeds/
+اکوایران | https://ecoiran.com/feeds/
+شرق | https://www.sharghdaily.com/feeds/
+دانشجو | https://snn.ir/fa/rss/allnews
 
-# --- خبرهای مسکنِ رسانه‌ها (Google News) ---
-دنیای اقتصاد (Google News) | https://news.google.com/rss/search?q=site%3Adonya-e-eqtesad.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-اکوایران (Google News) | https://news.google.com/rss/search?q=site%3Aecoiran.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-اقتصادنیوز (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadnews.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-اقتصادآنلاین (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadonline.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-تسنیم (Google News) | https://news.google.com/rss/search?q=site%3Atasnimnews.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-فارس (Google News) | https://news.google.com/rss/search?q=site%3Afarsnews.ir+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-ایسنا (Google News) | https://news.google.com/rss/search?q=site%3Aisna.ir+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-ایرنا (Google News) | https://news.google.com/rss/search?q=site%3Airna.ir+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-شرق (Google News) | https://news.google.com/rss/search?q=site%3Asharghdaily.com+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-دانشجو (Google News) | https://news.google.com/rss/search?q=site%3Asnn.ir+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
-خانه ملت (Google News) | https://news.google.com/rss/search?q=site%3Aicana.ir+%28%D9%85%D8%B3%DA%A9%D9%86+OR+%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+OR+%D8%A2%D9%BE%D8%A7%D8%B1%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%B3%D8%A7%D8%AE%D8%AA%D9%85%D8%A7%D9%86+OR+%D8%A7%D9%86%D8%A8%D9%88%D9%87%E2%80%8C%D8%B3%D8%A7%D8%B2%D8%A7%D9%86%29+when:1d&hl=fa&gl=IR&ceid=IR:fa
+# --- از طریق گوگل‌نیوز (سایت‌هایی که فید عمومی ندارند یا IP خارجی را می‌بندند) ---
+دنیای اقتصاد (Google News) | https://news.google.com/rss/search?q=site:donya-e-eqtesad.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+تسنیم (Google News) | https://news.google.com/rss/search?q=site:tasnimnews.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+فارس (Google News) | https://news.google.com/rss/search?q=site:farsnews.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
+خانه ملت (Google News) | https://news.google.com/rss/search?q=site:icana.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
+اقتصادآنلاین (Google News) | https://news.google.com/rss/search?q=site:eghtesadonline.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+ایسنا (Google News) | https://news.google.com/rss/search?q=site:isna.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa

@@ -128,7 +128,37 @@ def _parse(name: str, xml_bytes: bytes) -> list[dict]:
     return out
 
 
+def _norm(text: str) -> str:
+    """For keyword matching: no spaces or half-spaces, one spelling of ی/ک/ا."""
+    for a, b in (("ي", "ی"), ("ك", "ک"), ("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ۀ", "ه"), ("ة", "ه")):
+        text = text.replace(a, b)
+    return re.sub(r"[\s\u200c\u200f]+", "", text).lower()
+
+
+def load_keywords(brand) -> list[str]:
+    """An outlet's must-have words (files.keywords): only items that contain one of them are kept."""
+    if brand is None:
+        return []
+    b = brands.get(getattr(brand, "key", brand))
+    if "keywords" not in b.files:
+        return []
+    return [_norm(k) for line in b.lines("keywords") for k in line.split("،") if k.strip()]
+
+
+def keep_relevant(items: list[dict], brand) -> list[dict]:
+    words = load_keywords(brand)
+    if not words:
+        return items
+    return [i for i in items if any(w in _norm(i.get("title", "") + " " + i.get("snippet", "")) for w in words)]
+
+
 async def _fetch_all(brand=None) -> tuple[list[dict], list[str], int]:
+    """All items of the outlet's feeds; with a keyword list, only the items that contain one of the words."""
+    items, errors, n = await _fetch_feeds(brand)
+    return keep_relevant(items, brand), errors, n
+
+
+async def _fetch_feeds(brand=None) -> tuple[list[dict], list[str], int]:
     FEEDS = load_feeds(brand)
     items, errors = [], []
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as c:
