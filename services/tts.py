@@ -54,7 +54,22 @@ def voices() -> list[dict]:
     import httpx
     r = httpx.get("https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": config.ELEVENLABS_API_KEY},
                   timeout=30)
-    r.raise_for_status()
+    if r.status_code != 200:
+        try:
+            detail = r.json().get("detail") or {}
+        except ValueError:
+            detail = {}
+        status = detail.get("status", "") if isinstance(detail, dict) else ""
+        msg = detail.get("message", "") if isinstance(detail, dict) else str(detail)
+        if status == "missing_permissions" or "permission" in msg.lower():
+            hint = ("کلید API اجازه‌ی خواندن فهرست صداها را ندارد. در سایت ElevenLabs: Developers ← API Keys ← "
+                    "کلید فعلی را ویرایش کنید و دسترسی Voices را روی Read (یا Access) بگذارید. یا شناسه‌ی صدا را "
+                    "دستی وارد کنید.")
+        elif r.status_code == 401:
+            hint = "کلید ELEVENLABS_API_KEY روی سرور پذیرفته نشد (اشتباه، حذف‌شده یا محدود)."
+        else:
+            hint = "ElevenLabs جواب نداد."
+        raise RuntimeError(f"{hint}\n({r.status_code} {status} {msg})".strip())
     out = []
     for v in r.json().get("voices", []):
         labels = v.get("labels") or {}

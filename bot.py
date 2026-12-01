@@ -814,6 +814,13 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await voice_fa_sample(update, ctx, key, vid)
         elif action == "vc_set":
             await voice_set(update, ctx, key, vid)
+        elif action == "vc_id":
+            j["voice_brand"], j["stage_before_tone"] = key, j.get("stage")
+            j["stage"] = "voice_id_edit"
+            await q.message.reply_text(
+                "شناسه‌ی صدا (Voice ID) را بفرستید. در سایت ElevenLabs روی صدا ← دکمه‌ی «…» یا «View» ← "
+                "«Copy voice ID». شبیه این است: 21m00Tcm4TlvDq8ikWAM\n"
+                "می‌توانید بعد از یک فاصله اسم صدا را هم بنویسید، مثلاً: 21m00Tcm4TlvDq8ikWAM Rachel")
         elif action == "vc_tone":
             j["tone_brand"], j["stage_before_tone"] = key, j.get("stage")
             j["stage"] = "tone_edit"
@@ -1013,6 +1020,18 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text("🖼 در حال ساخت کاور جدید…")
             await send_cover(update, ctx, key)
         return
+    if stage == "voice_id_edit":
+        key = j.pop("voice_brand", None)
+        j["stage"] = j.pop("stage_before_tone", None)
+        parts = text.strip().split(maxsplit=1)
+        if not key or not parts or not re.fullmatch(r"[A-Za-z0-9]{15,40}", parts[0]):
+            await update.message.reply_text("این شبیه شناسه‌ی صدا نبود (حروف و عدد انگلیسی، حدود ۲۰ کاراکتر). "
+                                            "دوباره از /voice امتحان کنید.")
+            return
+        vid, name = parts[0], (parts[1] if len(parts) > 1 else parts[0])
+        ctx.user_data.setdefault("voices", {})[vid] = {"id": vid, "name": name, "preview": ""}
+        await voice_pick(update, ctx, key, vid)  # Persian sample or save
+        return
     if stage == "tone_edit":
         key = j.pop("tone_brand", None)
         j["stage"] = j.pop("stage_before_tone", None)
@@ -1077,6 +1096,7 @@ async def voice_home(update, ctx, key: str):
         update.effective_chat.id,
         f"🎙 {b.label}\n\nصدای فعلی: {name}\n\n✍️ لحن فعلی نریشن:\n{brands.tone(b) or '— (لحن نمونه‌ی سناریو)'}",
         reply_markup=Markup([[Btn("🎙 انتخاب صدا", callback_data=f"vc_list:{b.key}")],
+                             [Btn("⌨️ وارد کردن شناسه‌ی صدا", callback_data=f"vc_id:{b.key}")],
                              [Btn("✍️ تغییر لحن", callback_data=f"vc_tone:{b.key}")]]))
 
 
@@ -1085,7 +1105,8 @@ async def voice_list(update, ctx, key: str):
     try:
         vs = await asyncio.to_thread(tts.voices)
     except Exception as e:
-        await ctx.bot.send_message(chat, f"❌ فهرست صداهای ElevenLabs گرفته نشد:\n{e}")
+        await ctx.bot.send_message(chat, f"❌ فهرست صداهای ElevenLabs گرفته نشد:\n{e}",
+                                   reply_markup=Markup([[Btn("⌨️ وارد کردن شناسه‌ی صدا", callback_data=f"vc_id:{key}")]]))
         return
     ctx.user_data["voices"] = {v["id"]: v for v in vs}
     rows = [[Btn(f"{v['name'][:30]}" + (f" ({v['info'][:22]})" if v["info"] else ""),
