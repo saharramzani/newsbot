@@ -1,16 +1,29 @@
 # منابع خبری «افق مسکن» — هر خط: نام | آدرس فید (خطی که با # شروع شود غیرفعال است)
-# ربات از این منابع فقط خبرهایی را برمی‌دارد که یکی از کلمه‌های keywords.txt را دارند (مسکن، اجاره، ساختمان، تورم و ...).
+# بخش‌های مسکن و اقتصاد که روی سرور کار می‌کنند (پیدا شده با tools/find_feeds.py).
+# ربات از این‌ها فقط خبرهایی را برمی‌دارد که تیترشان یکی از کلمه‌های keywords.txt را دارد.
 
-# --- مستقیم از سایت‌ها ---
+# --- بخش مسکن ---
+خبرآنلاین (مسکن) | https://www.khabaronline.ir/rss/tp/21
+باشگاه خبرنگاران (مسکن) | https://www.yjc.ir/fa/rss/21
+جام جم (ساختمان) | https://www.jamejamonline.ir/fa/rss/21
+
+# --- بخش‌های اقتصاد ---
+خبرآنلاین (اقتصاد) | https://www.khabaronline.ir/rss/tp/30
+خبرآنلاین (اقتصاد کلان) | https://www.khabaronline.ir/rss/tp/28
+خبرآنلاین (سرمایه‌گذاری) | https://www.khabaronline.ir/rss/tp/31
+ایرنا (اقتصاد) | https://www.irna.ir/rss/tp/25
+ایرنا (اقتصاد کلان) | https://www.irna.ir/rss/tp/20
+ایرنا (بانک و بیمه) | https://www.irna.ir/rss/tp/26
+مهر (اقتصاد) | https://www.mehrnews.com/rss/tp/25
+ایسنا (اقتصاد) | https://www.isna.ir/rss/tp/34
+ایسنا (استان‌ها) | https://www.isna.ir/rss/tp/30
+فرارو (اقتصاد) | https://fararu.com/fa/rss/3
+
+# --- رسانه‌های اقتصادی (همه‌ی خبرها) ---
 دنیای اقتصاد | https://donya-e-eqtesad.com/feeds/
 اکوایران | https://ecoiran.com/feeds/
-شرق | https://www.sharghdaily.com/feeds/
-دانشجو | https://snn.ir/fa/rss/allnews
-
-# --- از طریق گوگل‌نیوز (سایت‌هایی که فید عمومی ندارند یا IP خارجی را می‌بندند) ---
-دنیای اقتصاد (Google News) | https://news.google.com/rss/search?q=site:donya-e-eqtesad.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
-تسنیم (Google News) | https://news.google.com/rss/search?q=site:tasnimnews.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
-فارس (Google News) | https://news.google.com/rss/search?q=site:farsnews.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
-خانه ملت (Google News) | https://news.google.com/rss/search?q=site:icana.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
-اقتصادآنلاین (Google News) | https://news.google.com/rss/search?q=site:eghtesadonline.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
-ایسنا (Google News) | https://news.google.com/rss/search?q=site:isna.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
+اقتصادآنلاین | https://www.eghtesadonline.com/fa/updates/allnews
+تجارت نیوز | https://tejaratnews.com/feed
+بورس نیوز | https://www.boursenews.ir/fa/rss/allnews
+ایبنا | https://www.ibena.ir/rss
+تابناک | https://www.tabnak.ir/fa/rss/allnews

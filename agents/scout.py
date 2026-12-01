@@ -129,10 +129,10 @@ def _parse(name: str, xml_bytes: bytes) -> list[dict]:
 
 
 def _norm(text: str) -> str:
-    """For keyword matching: no spaces or half-spaces, one spelling of ی/ک/ا."""
-    for a, b in (("ي", "ی"), ("ك", "ک"), ("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ۀ", "ه"), ("ة", "ه")):
-        text = text.replace(a, b)
-    return re.sub(r"[\s\u200c\u200f]+", "", text).lower()
+    """For keyword matching: half-spaces as spaces, one spelling of ی/ک/ا/ه."""
+    for x, y in (("ي", "ی"), ("ك", "ک"), ("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ۀ", "ه"), ("ة", "ه")):
+        text = text.replace(x, y)
+    return " " + " ".join(re.sub(r"[\u200c\u200f\u200e]", " ", text).split()).lower()
 
 
 def load_keywords(brand) -> list[str]:
@@ -142,7 +142,7 @@ def load_keywords(brand) -> list[str]:
     b = brands.get(getattr(brand, "key", brand))
     if "keywords" not in b.files:
         return []
-    return [_norm(k) for line in b.lines("keywords") for k in line.split("،") if k.strip()]
+    return [_norm(k).strip() for line in b.lines("keywords") for k in line.split("،") if k.strip()]
 
 
 def keep_relevant(items: list[dict], brand) -> list[dict]:
@@ -150,7 +150,8 @@ def keep_relevant(items: list[dict], brand) -> list[dict]:
     if not words:
         return items
     # the headline only: summaries mention "building" in every earthquake or accident story
-    return [i for i in items if any(w in _norm(i.get("title", "")) for w in words)]
+    # a keyword must start a word: «سیمان» is not found in «ساسی مانکن», «رهن» not in «پیراهن»
+    return [i for i in items if any(" " + w in _norm(i.get("title", "")) for w in words)]
 
 
 async def _fetch_all(brand=None) -> tuple[list[dict], list[str], int]:

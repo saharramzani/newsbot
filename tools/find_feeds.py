@@ -56,7 +56,7 @@ async def check(c, sem, url, words):
         return None
     m = re.search(rb"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", r.content, re.S)
     title = m.group(1).decode("utf-8", "ignore").strip()[:50] if m else "?"
-    hits = [i["title"] for i in items if any(w in _norm(i["title"]) for w in words)]
+    hits = [i["title"] for i in items if any(" " + w in _norm(i["title"]) for w in words)]
     return url, title, len(items), hits
 
 
