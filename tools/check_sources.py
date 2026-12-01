@@ -1,6 +1,7 @@
 r"""Check every feed in prompts/news_sources.txt and show which ones work.
 
 Run from the newsbot folder:  .venv\Scripts\python tools\check_sources.py   (Mac/Linux: .venv/bin/python tools/check_sources.py)
+One outlet's own list:  .venv/bin/python tools/check_sources.py ofogh_maskan
 """
 import asyncio
 import sys
@@ -31,7 +32,8 @@ async def check(c, name, url):
 
 
 async def main():
-    feeds = load_feeds()
+    import brands
+    feeds = load_feeds(brands.get(sys.argv[1]) if len(sys.argv) > 1 else None)
     async with httpx.AsyncClient(timeout=25, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as c:
         results = await asyncio.gather(*(check(c, n, u) for n, u in feeds))
     for (name, _), (ok, info) in zip(feeds, results):

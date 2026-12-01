@@ -14,6 +14,7 @@ import config
 ROOT = Path(__file__).parent
 DEFAULT_FILES = {
     "topics": "prompts/scout_topics.md",
+    "news_sources": "prompts/news_sources.txt",
     "filter": "prompts/news_filter.md",
     "writer_style": "prompts/writer_style.md",
     "cover_style": "prompts/cover_style.md",

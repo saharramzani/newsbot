@@ -2,7 +2,7 @@
   "name": "افق مسکن",
   "emoji": "🏠",
   "hashtag": "#افق_مسکن",
-  "outlet_en": "Ofogh Maskan, a Persian-language outlet about Iran's housing market and the macroeconomics behind it",
+  "outlet_en": "Ofogh Maskan, a Persian-language outlet about Iran's housing market, home builders and the Iranian macroeconomy behind it (NOT oil, gas or energy news)",
   "voice_id": "",
   "highlight": "#7EB6FF",
   "order": 5,
@@ -35,7 +35,8 @@
     "writer_style": "brands/ofogh_maskan/writer_style.md",
     "template_9x16": "brands/ofogh_maskan/template_9x16.png",
     "template_4x5": "brands/ofogh_maskan/template_4x5.png",
-    "cover_icon": "brands/ofogh_maskan/logo.png"
+    "cover_icon": "brands/ofogh_maskan/logo.png",
+    "news_sources": "brands/ofogh_maskan/news_sources.txt"
   },
   "cover": {
     "palette": {

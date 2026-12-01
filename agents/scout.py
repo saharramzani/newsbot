@@ -23,10 +23,11 @@ BATCH = 50  # headlines translated per LLM call
 SOURCES_FILE = Path(__file__).parent.parent / "prompts" / "news_sources.txt"
 
 
-def load_feeds() -> list[tuple[str, str]]:
-    """Lines 'name | url' from prompts/news_sources.txt; '#' lines are ignored."""
+def load_feeds(brand=None) -> list[tuple[str, str]]:
+    """Lines 'name | url' from the outlet's source list (default prompts/news_sources.txt); '#' lines are ignored."""
     feeds = []
-    for line in SOURCES_FILE.read_text(encoding="utf-8").splitlines():
+    path = brands.get(getattr(brand, "key", brand)).path("news_sources") if brand is not None else SOURCES_FILE
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "|" not in line:
             continue
@@ -127,8 +128,8 @@ def _parse(name: str, xml_bytes: bytes) -> list[dict]:
     return out
 
 
-async def _fetch_all() -> tuple[list[dict], list[str], int]:
-    FEEDS = load_feeds()
+async def _fetch_all(brand=None) -> tuple[list[dict], list[str], int]:
+    FEEDS = load_feeds(brand)
     items, errors = [], []
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as c:
         results = await asyncio.gather(*(c.get(u) for _, u in FEEDS), return_exceptions=True)
@@ -219,11 +220,11 @@ async def merge_duplicates(items: list[dict]) -> list[dict]:
     return merged
 
 
-def feeds_summary(recent: list[dict], stories: list[dict], errors: list[str]) -> str:
+def feeds_summary(recent: list[dict], stories: list[dict], errors: list[str], brand=None) -> str:
     """Which outlets the search read: items in the window per outlet (feeds of one outlet added up), how many of
     them are in important stories, and outlets that had nothing in the window."""
     names = {}
-    for name, _ in load_feeds():
+    for name, _ in load_feeds(brand):
         if name not in errors:
             names.setdefault(source_fa({"source": name}), 0)
     for i in recent:
@@ -249,7 +250,7 @@ async def find_news(hours: int | None = None, brand=None) -> tuple[list[dict], l
     Returns (items, notes). `notes` is a list of {'title','uri'} shown to the user as extra info.
     """
     hours = hours or config.NEWS_WINDOW_HOURS
-    items, errors, n_feeds = await _fetch_all()
+    items, errors, n_feeds = await _fetch_all(brand)
     now = datetime.now(timezone.utc)
     window = hours
     recent = [i for i in items if now - i["published"] <= timedelta(hours=window)]
@@ -314,7 +315,7 @@ async def find_news(hours: int | None = None, brand=None) -> tuple[list[dict], l
     n_imp = sum(1 for i in out if i["relevant"])
     notes = [{"title": f"بازه‌ی جست‌وجو: {window} ساعت اخیر؛ از {len(out)} خبر ({n_feeds - len(errors)} فید)، "
                        f"{n_imp} خبر مهم انتخاب شد (نمره‌ی اهمیت {config.NEWS_MIN_IMPORTANCE} از ۵ یا بیشتر)", "uri": ""}]
-    notes.append({"title": feeds_summary(recent, out, errors), "uri": ""})
+    notes.append({"title": feeds_summary(recent, out, errors, brand), "uri": ""})
     if len(translated) < len(recent):
         notes.append({"title": f"⚠️ {len(recent) - len(translated)} خبر به خاطر خطای هوش مصنوعی ترجمه و نمره‌دهی نشد "
                                f"(در «نمایش همه» به زبان اصلی آمده‌اند): {(batch_errors or ['؟'])[0][:150]}", "uri": ""})

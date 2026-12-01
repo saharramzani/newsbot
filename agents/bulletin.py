@@ -72,9 +72,10 @@ PRICE_RULE = ("- این بخش فقط قیمت‌هاست: هر مدخل بای�
               "در خبرها آمده، با منبع. خبرِ بدون عدد قیمت را ننویس. اگر قیمتی در خبرها نیست، آن را از خودت ننویس.")
 
 
-async def collect(hours: int, start: datetime | None = None, end: datetime | None = None) -> tuple[list[dict], list[str]]:
+async def collect(hours: int, start: datetime | None = None, end: datetime | None = None,
+                  brand=None) -> tuple[list[dict], list[str]]:
     """Feed items published in [start, end) if given (e.g. 08:00 yesterday to 08:00 today), else in the last hours."""
-    items, errors, _ = await _fetch_all()
+    items, errors, _ = await _fetch_all(brand)
     end = end or datetime.now(timezone.utc)
     start = start or end - timedelta(hours=hours)
     recent = sorted((i for i in items if start <= i["published"] < end),
@@ -146,7 +147,7 @@ async def build(hours: int | None = None, brand=None, start: datetime | None = N
     hours = hours or config.BULLETIN_HOURS
     brand = brands.get(getattr(brand, "key", brand))
     sections = load_sections(brand)
-    items, errors = await collect(hours, start, end)
+    items, errors = await collect(hours, start, end, brand)
     if not items:
         raise RuntimeError("هیچ خبری از فیدها دریافت نشد. فیدهای ناموفق: " + ", ".join(errors or ["—"]))
     where, class_errors = await classify(items, sections, brand)

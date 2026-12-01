@@ -1,0 +1,27 @@
+# منابع خبری «افق مسکن» — هر خط: نام | آدرس فید (خطی که با # شروع شود غیرفعال است)
+# فقط منابع مسکن و اقتصاد ایران؛ منابع نفت و انرژی عمداً این‌جا نیستند.
+
+# --- جست‌وجوی موضوعی در خبرگزاری‌های ایرانی (Google News) ---
+مسکن: بازار مسکن (Google News) | https://news.google.com/rss/search?q=%D8%A8%D8%A7%D8%B2%D8%A7%D8%B1+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: قیمت مسکن (Google News) | https://news.google.com/rss/search?q=%D9%82%DB%8C%D9%85%D8%AA+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: اجاره‌بها (Google News) | https://news.google.com/rss/search?q=%D8%A7%D8%AC%D8%A7%D8%B1%D9%87+%D8%A8%D9%87%D8%A7+%D9%85%D8%B3%D8%AA%D8%A7%D8%AC%D8%B1%D8%A7%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: وام مسکن (Google News) | https://news.google.com/rss/search?q=%D9%88%D8%A7%D9%85+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: انبوه‌سازان (Google News) | https://news.google.com/rss/search?q=%D8%A7%D9%86%D8%A8%D9%88%D9%87+%D8%B3%D8%A7%D8%B2%D8%A7%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: ساخت‌وساز (Google News) | https://news.google.com/rss/search?q=%D8%B3%D8%A7%D8%AE%D8%AA+%D9%88+%D8%B3%D8%A7%D8%B2+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: نهضت ملی مسکن (Google News) | https://news.google.com/rss/search?q=%D9%86%D9%87%D8%B6%D8%AA+%D9%85%D9%84%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: وزارت راه و شهرسازی (Google News) | https://news.google.com/rss/search?q=%D9%88%D8%B2%D8%A7%D8%B1%D8%AA+%D8%B1%D8%A7%D9%87+%D9%88+%D8%B4%D9%87%D8%B1%D8%B3%D8%A7%D8%B2%DB%8C+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: تورم و نقدینگی (Google News) | https://news.google.com/rss/search?q=%D8%AA%D9%88%D8%B1%D9%85+%D9%86%D9%82%D8%AF%DB%8C%D9%86%DA%AF%DB%8C+%D8%A8%D8%A7%D9%86%DA%A9+%D9%85%D8%B1%DA%A9%D8%B2%DB%8C+when:1d&hl=fa&gl=IR&ceid=IR:fa
+مسکن: نرخ بهره و سود بانکی (Google News) | https://news.google.com/rss/search?q=%D9%86%D8%B1%D8%AE+%D8%B3%D9%88%D8%AF+%D8%A8%D8%A7%D9%86%DA%A9%DB%8C+when:1d&hl=fa&gl=IR&ceid=IR:fa
+
+# --- رسانه‌های اقتصادی ایران ---
+دنیای اقتصاد | https://donya-e-eqtesad.com/feeds/
+دنیای اقتصاد (Google News) | https://news.google.com/rss/search?q=site%3Adonya-e-eqtesad.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+اکوایران | https://ecoiran.com/feeds/
+اقتصادنیوز (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadnews.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+اقتصادآنلاین (Google News) | https://news.google.com/rss/search?q=site%3Aeghtesadonline.com+when:1d&hl=fa&gl=IR&ceid=IR:fa
+تسنیم (Google News) | https://news.google.com/rss/search?q=site%3Atasnimnews.com+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+فارس (Google News) | https://news.google.com/rss/search?q=site%3Afarsnews.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+ایسنا (Google News) | https://news.google.com/rss/search?q=site%3Aisna.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+ایرنا (Google News) | https://news.google.com/rss/search?q=site%3Airna.ir+%D9%85%D8%B3%DA%A9%D9%86+when:1d&hl=fa&gl=IR&ceid=IR:fa
+شرق | https://www.sharghdaily.com/feeds/
+خانه ملت (Google News) | https://news.google.com/rss/search?q=site%3Aicana.ir+when:1d&hl=fa&gl=IR&ceid=IR:fa
