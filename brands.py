@@ -17,6 +17,7 @@ DEFAULT_FILES = {
     "news_sources": "prompts/news_sources.txt",
     "filter": "prompts/news_filter.md",
     "writer_style": "prompts/writer_style.md",
+    "content_style": "prompts/content_style.md",
     "cover_style": "prompts/cover_style.md",
     "bulletin_sections": "prompts/bulletin_sections.txt",
     "bulletin_style": "prompts/bulletin_style.md",
