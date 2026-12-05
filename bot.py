@@ -20,7 +20,7 @@ import config
 from agents import bulletin
 from agents.custom import from_user
 from agents.scout import find_news
-from agents.writer import diacritize, strip_harakat, write_package
+from agents.writer import apply_pronunciations, diacritize, save_pronunciations, strip_harakat, write_package
 from services import cover, docx_out, download, editor, stt, tts, video
 from services.sources_fa import source_fa
 import brands
@@ -427,10 +427,11 @@ async def write_and_show(update, ctx, feedback=None):
         await say(update, ctx, "📰 متن خبر برای سایت (هرم وارونه)\n\n" + web, buttons)
 
 
-async def ask_narration_approval(update, ctx):
+async def ask_narration_approval(update, ctx, again: bool = False):
     j = job(ctx)
-    j["narration"] = j["pkg"]["narration"]
-    j["narration_voiced"] = await diacritize(j["narration"])  # diacritics on words the voice could misread
+    if not again:  # again: shown after the user's own diacritics, which must be kept
+        j["narration"] = j["pkg"]["narration"]
+        j["narration_voiced"] = await diacritize(j["narration"])  # diacritics on words the voice could misread
     await ctx.bot.send_message(
         update.effective_chat.id,
         "🎙 متن نهایی نریشن، با اعراب برای خوانش درست (این متن به ElevenLabs داده می‌شود؛ زیرنویس بدون اعراب است):\n\n"
@@ -442,7 +443,8 @@ async def ask_narration_approval(update, ctx):
                               for k, f in video.FORMATS.items()],
                              [Btn("🖼 فقط کاور ۹:۱۶", callback_data="cover_only:9x16"),
                               Btn("🖼 فقط کاور ۴:۵", callback_data="cover_only:4x5")],
-                             [Btn("✏️ ویرایش متن", callback_data="nar_edit")]]))
+                             [Btn("✏️ ویرایش متن", callback_data="nar_edit"),
+                              Btn("ـَ اعراب کلمه‌ی دلخواه", callback_data="nar_harakat")]]))
 
 
 class BuildError(Exception):
@@ -469,7 +471,7 @@ def _prepare(j):
     work.mkdir(parents=True, exist_ok=True)
     brand = brands.get(j.get("brand"))
     voiced = j.get("narration_voiced") or j["narration"]
-    if strip_harakat(voiced).split() != j["narration"].split():  # stale (narration edited): plain text is safe
+    if strip_harakat(voiced).split() != strip_harakat(j["narration"]).split():  # stale (narration edited): plain is safe
         voiced = j["narration"]
     audio, engine = _step("ساخت صدا", tts.synthesize_with_info, voiced, work / "narration.mp3",
                           "edge" if j.get("preview") else None, brands.voice_id(brand) or None, brand.voice)
@@ -965,6 +967,16 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif d == "media_reset":
         j["media"] = [m for m in j.get("media", []) if not m.get("path")]  # keep only in-flight downloads
         await media_status(update, ctx)
+    elif d == "nar_harakat":
+        if not j.get("narration"):
+            await q.message.reply_text("⏳ این نریشن منقضی شده؛ دوباره «تایید» سناریو را بزنید.")
+            return
+        j["stage"] = "narration_harakat"
+        await q.message.reply_text(
+            "کلمه‌ها را همان‌طور که باید خوانده شوند، با اعراب بفرستید؛ هر کلمه با فاصله یا در یک خط، مثلاً:\n"
+            "کُرد  عِراقچی  مُذاکِره\n\n"
+            "همه‌ی جاهای این کلمه‌ها در نریشن عوض می‌شود و ربات آن‌ها را برای نریشن‌های بعدی همه‌ی رسانه‌ها هم "
+            "یادش می‌ماند. (اعراب‌ها: زبر َ  زیر ِ  پیش ُ  تشدید ّ  ساکن ْ)")
     elif d == "nar_edit":
         j["stage"] = "narration_edit"
         await q.message.reply_text("متن جدید نریشن را بفرستید:")
@@ -1067,6 +1079,22 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
         note = rest if len(urls) == 1 and rest else None  # "link + description" in one message
         await asyncio.gather(*(add_link(update, ctx, u, note) for u in urls))
+    elif stage == "narration_harakat":
+        j["stage"] = None
+        forms = [w for w in re.findall(r"[^\s،,.!؟?؛:«»()]+", text) if strip_harakat(w) != w]
+        if not forms:
+            await update.message.reply_text("در این پیام کلمه‌ی اعراب‌دار نبود. کلمه را با اعراب بنویسید، مثل: کُرد")
+            await ask_narration_approval(update, ctx, again=True)
+            return
+        saved = save_pronunciations(forms)
+        j["narration_voiced"] = apply_pronunciations(j.get("narration_voiced") or j["narration"],
+                                                     {strip_harakat(f): f for f in forms})
+        found = [f for f in saved if strip_harakat(f) in strip_harakat(j["narration"])]
+        missing = [f for f in saved if f not in found]
+        await update.message.reply_text(
+            "✅ ذخیره شد: " + "، ".join(saved)
+            + (f"\n(این‌ها در نریشن فعلی نبودند، ولی برای بعد یادم ماند: {'، '.join(missing)})" if missing else ""))
+        await ask_narration_approval(update, ctx, again=True)
     elif stage == "narration_edit":
         j["pkg"]["narration"] = text
         j["stage"] = None

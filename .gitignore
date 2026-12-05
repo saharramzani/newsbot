@@ -9,3 +9,6 @@ assets/fonts/BYekan.ttf
 # voice and tone chosen in the bot (/voice)
 outlet_settings.json
 outlet_settings.tmp
+# word pronunciations taught in the bot
+pronunciations.json
+pronunciations.tmp

@@ -71,10 +71,22 @@ async def write_package(news: dict, feedback: str | None = None, previous: dict 
 # ---------- diacritics for the voice ----------
 HARAKAT = re.compile("[\u064B-\u0652\u0670\u0654\u0655]")
 
-DIACRITIZE = """تو ویراستار متن گوینده (برای موتور تبدیل متن به گفتار) هستی. متن نریشن فارسی را بگیر و فقط روی کلمه‌هایی اعراب
-(زیر، زبر، پیش، تشدید، سکون) بگذار که ممکن است اشتباه خوانده شوند: کلمه‌های دوخوانشی (مثل کُرد/کَرد، مُلک/مِلک)، نام‌های خاص
-و خارجی، کلمه‌های عربی و کم‌کاربرد، و جایی که کسره‌ی اضافه برای درست خواندن لازم است. کلمه‌های ساده و رایج را بدون اعراب
-بگذار. هیچ کلمه، حرف، فاصله یا علامتی را اضافه، حذف یا جابه‌جا نکن؛ فقط اعراب اضافه کن.
+DIACRITIZE = """تو ویراستار متن گوینده برای موتور تبدیل متن به گفتار (ElevenLabs) هستی. این موتور فارسی را بدون اعراب زیاد
+اشتباه می‌خواند، پس متن نریشن را «کامل و سخاوتمندانه» اعراب‌گذاری کن تا درست خوانده شود:
+- کسره‌ی اضافه را همیشه بگذار (روی حرف آخر کلمه‌ی اول ترکیب): قیمتِ نفت، بازارِ مسکن، رئیس‌جمهورِ آمریکا، وزیرِ خارجه.
+- هر کلمه‌ای که بیش از یک خوانش دارد: کُرد/کَرد، مُلک/مِلک، سَر/سِر، کِشتی/کُشتی، شِکر/شُکر، حَمل/حُمل، بِرد/بُرد.
+- نام‌های خاص ایرانی و خارجی، اسم کشورها و شهرها و شرکت‌ها: تِرامپ، نِتانیاهو، عِراقچی، اوپِک، هُرمُز.
+- کلمه‌های عربی‌تبار، کم‌کاربرد یا تخصصی، و هر جا تشدید هست: مُذاکِره، تَحریم، مُتَحِدان، اِقتِصاد، تَوَرُّم، نَقدینگی.
+- فعل‌ها و کلمه‌هایی که خوانششان به حرکت وابسته است: بِکُشَد، می‌گُذارَد، گُفت، شُد.
+- عددها و کلمه‌های خیلی ساده (و، در، به، از، این، که، با، را) را دست نزن.
+به‌طور معمول دست‌کم یک‌سوم تا نیمی از کلمه‌ها باید دست‌کم یک حرکت بگیرند؛ در شک، اعراب بگذار.
+قانون سخت: هیچ کلمه، حرف، فاصله، نیم‌فاصله یا علامتی را اضافه، حذف، عوض یا جابه‌جا نکن؛ فقط حرکت‌ها
+(َ ِ ُ ّ ْ ً) را اضافه کن.
+
+نمونه:
+ورودی: ترامپ گفت تحریم‌های نفتی ایران ادامه دارد و قیمت نفت بالا رفت!
+خروجی: تِرامپ گُفت تَحریم‌هایِ نَفتیِ ایران اِدامه دارَد و قیمَتِ نَفت بالا رَفت!
+
 خروجی فقط خود متن اعراب‌گذاری‌شده باشد، بدون هیچ توضیحی."""
 
 
@@ -86,9 +98,21 @@ def _same(a: str, b: str) -> bool:
     return " ".join(strip_harakat(a).split()) == " ".join(strip_harakat(b).split())
 
 
+def merge_harakat(plain: str, marked: str) -> str:
+    """The plain text with the diacritics of `marked`, word by word: a word the AI changed (a letter, a half-space)
+    stays plain, the others keep their diacritics. The words (and so the subtitles) never change."""
+    p_words, m_words = plain.split(" "), marked.split(" ")
+    if len(p_words) != len(m_words):  # the AI moved spaces around: compare whole lines instead
+        p_words, m_words = plain.split(), marked.split()
+        if len(p_words) != len(m_words):
+            return plain if not _same(marked, plain) else marked
+        return " ".join(m if strip_harakat(m) == strip_harakat(w) else w for w, m in zip(p_words, m_words))
+    return " ".join(m if strip_harakat(m) == strip_harakat(w) else w for w, m in zip(p_words, m_words))
+
+
 async def diacritize(narration: str) -> str:
-    """The narration with diacritics on words a voice could misread. Returns the narration unchanged if the AI
-    changed anything but diacritics (the subtitles use the plain text, and both must have the same words)."""
+    """The narration with diacritics where a voice could misread it (generously: ezafe, names, ambiguous words).
+    Only diacritics are taken from the AI; the words stay exactly the same (the subtitles use the plain text)."""
     if not narration.strip():
         return narration
     try:
@@ -96,4 +120,51 @@ async def diacritize(narration: str) -> str:
     except Exception:
         return narration
     text = text.strip().strip("`").strip()
-    return text if text and _same(text, narration) else narration
+    return apply_pronunciations(merge_harakat(narration, text) if text else narration)
+
+
+# ---------- the user's own diacritics for a word, remembered for every outlet ----------
+PRON_FILE = Path(__file__).resolve().parent.parent / "pronunciations.json"  # not in git
+WORD = re.compile(r"[\w\u064B-\u0652\u0670\u0654\u0655\u200c]+")
+
+
+def pronunciations() -> dict[str, str]:
+    try:
+        return json.loads(PRON_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_pronunciations(forms: list[str]) -> list[str]:
+    """Remember words written with diacritics (e.g. «کُرد»); returns the ones saved."""
+    data = pronunciations()
+    saved = []
+    for f in forms:
+        base = strip_harakat(f)
+        if base and base != f:
+            data[base] = f
+            saved.append(f)
+    tmp = PRON_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(PRON_FILE)
+    return saved
+
+
+def apply_pronunciations(text: str, forms: dict[str, str] | None = None) -> str:
+    """Every word whose plain form has a remembered pronunciation gets it (also before a half-space suffix:
+    «کُرد» -> «کُردها»). Only diacritics change."""
+    forms = pronunciations() if forms is None else forms
+    if not forms:
+        return text
+
+    def fix(m):
+        tok = m.group(0)
+        plain = strip_harakat(tok)
+        for base, form in forms.items():
+            if plain == base:
+                return form
+            if plain.startswith(base + "\u200c"):
+                rest = strip_harakat(tok)[len(base):]
+                return form + rest
+        return tok
+    return WORD.sub(fix, text)
